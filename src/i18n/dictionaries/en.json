@@ -1,0 +1,317 @@
+{
+  "loading": {
+    "page": "Loading page..."
+  },
+  "navigation": {
+    "home": "Home",
+    "consoles": "Consoles",
+    "forum": "Forum",
+    "about": "About Us",
+    "profile": "Profile {username}",
+    "login": "Log in or Register",
+    "main": "Main Navigation",
+    "language": "Language",
+    "indonesian": "Indonesian",
+    "english": "English"
+  },
+  "footer": {
+    "label": "AADK Footer",
+    "tagline": "Information, repair guides, and a community for game console enthusiasts",
+    "main": "Main Navigation",
+    "services": "Services & Account",
+    "findUs": "Find Us",
+    "consoles": "Console Directory",
+    "tutorials": "Console Tutorials & Guides",
+    "forum": "Discussion Forum",
+    "login": "Log in / Register",
+    "settings": "Profile Settings",
+    "activity": "Your Activity"
+  },
+  "home": {
+    "hero": {
+      "ariaLabel": "Hero Banner",
+      "slideAria": "Slide {index}",
+      "slides": {
+        "0": {
+          "heading": "A hub for repair guides, console knowledge, and community support"
+        },
+        "1": {
+          "heading": "Complete repair solutions for retro to modern consoles"
+        },
+        "2": {
+          "heading": "Connect with thousands of technicians and console enthusiasts"
+        }
+      },
+      "copyright": "© AADK 2026"
+    },
+    "consoleSection": {
+      "title": "Available Consoles",
+      "ariaLabel": "Available Consoles"
+    },
+    "controls": {
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "features": {
+      "guide": {
+        "title": "Guides",
+        "description": "Find solutions for the problems you are experiencing with your console",
+        "button": "Explore Consoles"
+      },
+      "forum": {
+        "title": "Forum",
+        "description": "Share experiences, ask for solutions, and discuss with fellow console enthusiasts",
+        "button": "Explore Forum"
+      },
+      "technician": {
+        "title": "Technician",
+        "description": "Become a technician. Help other console fans. Upload your own tutorials",
+        "button": "Apply as Technician"
+      }
+    },
+    "faq": "Frequently Asked Questions",
+    "ariaFaq": "Frequently Asked Questions",
+    "faqItems": {
+      "whatIsAadkQuestion": "What is AADK?",
+      "whatIsAadkTitle": "AADK (Ada Apa Dengan Konsol) is ...",
+      "whatIsAadkAnswer": "AADK (Ada Apa Dengan Konsol) is a center for information, repair guides, and a console gaming community for retro and modern console enthusiasts. We provide complete console catalogs, step-by-step repair tutorials, and a friendly discussion forum.",
+      "missingModelQuestion": "Why Is My Console Model Missing?",
+      "missingModelTitle": "Console Model Availability",
+      "missingModelAnswer": "Console models are added to the AADK database on a regular basis. If the model you are looking for is not yet available, you can contact the managers or start a discussion in the forum.",
+      "uploadTutorialQuestion": "Can I Upload My Own Tutorial?",
+      "uploadTutorialTitle": "Tutorial Uploads",
+      "uploadTutorialAnswer": "Users who meet the requirements can apply to become an official AADK Technician. After approval, you can write and publish your own console repair tutorials.",
+      "technicianBenefitQuestion": "What Are the Benefits of Becoming a Technician?",
+      "technicianBenefitTitle": "AADK Technician Benefits",
+      "technicianBenefitAnswer": "As an official technician, you receive a special technician badge on your profile and in the forum, can share valuable guides with the community, and directly contribute to growing the console enthusiast ecosystem."
+    }
+  },
+  "about": {
+    "title": "Our Story",
+    "intro": "AADK exists as a space to share knowledge, care for, and celebrate gaming consoles. We gather technical expertise and community stories so every console has a chance to be played again.",
+    "founders": {
+      "aruna": {
+        "role": "Co-founder · Documentation & Community",
+        "description": "She shapes the stories, guides, and conversations that make the world of consoles feel closer. Aruna keeps technical knowledge easy to understand and enjoyable to share."
+      },
+      "rizza": {
+        "role": "Co-founder · Research & Repair",
+        "description": "Driven by curiosity about old devices, Rizza develops repair references and console research to help more devices live longer."
+      }
+    }
+  },
+  "consoles": {
+    "title": "CONSOLES",
+    "srSearch": "Search consoles",
+    "placeholder": "Type the console you want to search for...",
+    "notFoundTitle": "Console not found",
+    "notFoundDescription": "Try changing the search term or selected filters.",
+    "resetFilters": "Reset filter",
+    "sidebar": {
+      "filterBy": "Filter by",
+      "reset": "Reset",
+      "brand": "Brand",
+      "consoleType": "Console Type",
+      "releaseYear": "Release Year",
+      "fromYear": "From Year",
+      "toYear": "To Year",
+      "minYear": "Minimum release year",
+      "maxYear": "Maximum release year"
+    }
+  },
+  "consoleDetail": {
+    "tabs": {
+      "description": "Description",
+      "models": "Console Models",
+      "tutorials": "Console Tutorials"
+    },
+    "notFoundTitle": "Console not found",
+    "notFoundDescription": "The console data you are looking for is not available.",
+    "backToList": "Back to console list",
+    "emptyTutorials": "Tutorials for this console are being prepared.",
+    "sectionDescription": "DESCRIPTION",
+    "sectionModels": "CONSOLE MODELS",
+    "sectionTutorials": "CONSOLE TUTORIALS"
+  },
+  "tutorial": {
+    "tabs": {
+      "tools": "Tools & Materials",
+      "warning": "Warning",
+      "steps": "Steps",
+      "comments": "Comments"
+    },
+    "notFoundTitle": "Tutorial not found",
+    "notFoundDescription": "The tutorial you are looking for is not available for this console.",
+    "backToConsole": "Back to console",
+    "sectionTools": "TOOLS AND MATERIALS",
+    "toolsLabel": "Tools",
+    "materialsLabel": "Materials",
+    "sectionWarning": "WARNING",
+    "warningIntro": "Things to pay attention to in this guide:",
+    "tipsLabel": "Tips",
+    "sectionSteps": "STEPS",
+    "sectionComments": "COMMENTS",
+    "commentUser": "You",
+    "commentJustNow": "Just now",
+    "author": "Author",
+    "date": "Date"
+  },
+  "forum": {
+    "title": "FORUM",
+    "srSearch": "Search forum",
+    "placeholder": "Search for a topic, issue, or discussion...",
+    "trending": "Trending Today",
+    "postHeading": "Forum Posts",
+    "count": "{count} discussions found",
+    "notFoundTitle": "Post not found",
+    "notFoundDescription": "Try changing the search term or selected filters.",
+    "resetFilters": "Reset filter",
+    "openPost": "Open post {title}",
+    "filter": {
+      "searchBy": "Filter by",
+      "reset": "Reset",
+      "topic": "Topic",
+      "sort": "Sort by",
+      "allTopics": "All Topics",
+      "latest": "Latest",
+      "popular": "Most Liked",
+      "comments": "Most Commented",
+      "readers": "Most Read",
+      "topicOptions": {
+        "all": "All Topics",
+        "hardwareTechnical": "Hardware & Technical",
+        "softwareSystem": "Software & System",
+        "serverNetwork": "Server & Network",
+        "accessoriesController": "Accessories & Controller",
+        "storageMemory": "Storage & Memory",
+        "maintenanceCare": "Maintenance & Care",
+        "serviceSparePart": "Service & Spare Part",
+        "general": "General"
+      }
+    },
+    "postCard": {
+      "readMore": "Read More",
+      "report": "Report post",
+      "moderation": "Moderation",
+      "reportTitle": "Report post",
+      "closeReport": "Close report form",
+      "targetType": "Target type",
+      "targetId": "Target id",
+      "reportReason": "Report reason",
+      "reportReasonPlaceholder": "Describe the violation in detail...",
+      "reportReasonRequired": "A report reason is required to continue.",
+      "cancel": "Cancel",
+      "submit": "Send report",
+      "submitting": "Sending...",
+      "titleLabel": "Title:",
+      "success": "Report sent to the moderator successfully.",
+      "error": "Failed to send report."
+    },
+    "postActions": {
+      "like": "Like",
+      "comments": "Comments"
+    }
+  },
+  "forumDetail": {
+    "notFoundTitle": "Post not found",
+    "notFoundDescription": "The discussion you are looking for may have been moved.",
+    "backToForum": "Back to Forum",
+    "trending": "Trending Today",
+    "commentUser": "You",
+    "commentJustNow": "Just now",
+    "commentLabel": "Write a comment",
+    "commentPlaceholder": "Reply to this post....",
+    "submitAriaLabel": "Send comment"
+  },
+  "auth": {
+    "login": {
+      "welcome": "Welcome back!",
+      "username": "Email or username",
+      "password": "Password",
+      "loginButton": "Login",
+      "loggingIn": "Processing...",
+      "signupPrompt": "Don't have an account?",
+      "signupLink": "Sign up",
+      "heroTagline": "A hub for information, repair guides, and a console gaming community",
+      "invalidCredentials": "Username or password is incorrect.",
+      "configurationUnavailable": "Supabase configuration is incomplete. Check NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, and SUPABASE_SERVICE_ROLE_KEY.",
+      "databasePermissionUnavailable": "Database permissions for login are missing. Run the latest migration in supabase/migrations.",
+      "serviceUnavailable": "Authentication service is unavailable. Check Supabase configuration and try again.",
+      "copyright": "© AADK 2026"
+    },
+    "register": {
+      "statusNext2": "2 steps left!",
+      "statusNext1": "1 step left!",
+      "statusSuccess": "Registration successful!",
+      "accountErrorGender": "Please select a gender first.",
+      "profileErrorUsername": "Username is required.",
+      "profileErrorIncomplete": "Account data is incomplete.",
+      "profileErrorAvatarType": "Profile photo must be JPG, PNG, or WebP.",
+      "profileErrorAvatarSize": "Profile photo must be 5 MB or smaller.",
+      "profileErrorInvalidInput": "Check your registration details. Password must contain at least 6 characters.",
+      "profileErrorUsernameTaken": "Username is already in use. Choose another username.",
+      "profileErrorEmailTaken": "Email is already registered. Use another email or sign in to that account.",
+      "profileErrorEmailConfirmation": "Account was created, but email confirmation is still enabled. Disable email confirmation in Supabase settings to enable immediate login.",
+      "profileErrorDateNotSaved": "Account is active, but date of birth was not saved.",
+      "profileErrorAvatarUpload": "Account is active, but the profile photo upload failed. You can continue and update it later.",
+      "profileErrorFailed": "Registration failed. Please try again.",
+      "step1Title": "Who are you?",
+      "step2Title": "What do you look like?",
+      "step3Title": "Good at modding?",
+      "step3Subtitle": "Join as a Technician!",
+      "skip": "Skip",
+      "becomeTechnician": "Register as Technician",
+      "genderLabel": "Gender",
+      "male": "Male",
+      "female": "Female",
+      "dateOfBirth": "Date of birth",
+      "nextStep": "Continue to the next step",
+      "photoProfile": "Profile photo",
+      "username": "Username",
+      "email": "Email",
+      "password": "Password",
+      "successMessage": "Registration successful!"
+    }
+  },
+  "profile": {
+    "summary": {
+      "badge": "My Profile",
+      "title": "My Profile",
+      "description": "Manage your account, preferences, and community activity in one place.",
+      "preferencesButton": "Profile Settings",
+      "activityButton": "Your Activity",
+      "stats": {
+        "account": "Account status",
+        "accountValue": "Active",
+        "savedGuides": "Saved guides",
+        "replies": "Replies"
+      }
+    },
+    "preferences": {
+      "badge": "Account",
+      "title": "Profile Settings",
+      "description": "Adjust your display, notifications, and language so AADK feels more comfortable to use.",
+      "cards": {
+        "display": "Display",
+        "displayValue": "Retro Pixel",
+        "notifications": "Notifications",
+        "notificationsValue": "On"
+      }
+    },
+    "activity": {
+      "badge": "Activity",
+      "title": "Your Activity",
+      "description": "Here is a summary of your latest activity across the AADK community.",
+      "items": {
+        "reply": "Replied to a Nintendo forum thread",
+        "tutorial": "Saved a repair tutorial for the PlayStation 2",
+        "forum": "Started a new console troubleshooting topic",
+        "badge": "Earned an active contributor badge"
+      }
+    }
+  },
+  "common": {
+    "notFound": "404",
+    "back": "Back"
+  }
+}

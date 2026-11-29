@@ -1,0 +1,317 @@
+{
+  "loading": {
+    "page": "Memuat halaman..."
+  },
+  "navigation": {
+    "home": "Beranda",
+    "consoles": "Konsol",
+    "forum": "Forum",
+    "about": "Tentang Kami",
+    "profile": "Profil {username}",
+    "login": "Masuk atau Daftar",
+    "main": "Navigasi Utama",
+    "language": "Bahasa",
+    "indonesian": "Indonesia",
+    "english": "Inggris"
+  },
+  "footer": {
+    "label": "Footer AADK",
+    "tagline": "Pusat informasi, panduan perbaikan, dan komunitas konsol game",
+    "main": "Navigasi Utama",
+    "services": "Layanan & Akun",
+    "findUs": "Temukan Kami",
+    "consoles": "Daftar Konsol",
+    "tutorials": "Tutorial & Panduan Konsol",
+    "forum": "Forum Diskusi",
+    "login": "Masuk / Daftar",
+    "settings": "Pengaturan Profil",
+    "activity": "Aktivitasmu"
+  },
+  "home": {
+    "hero": {
+      "ariaLabel": "Banner Utama",
+      "slideAria": "Slide {index}",
+      "slides": {
+        "0": {
+          "heading": "Pusat informasi, panduan perbaikan, dan komunitas konsol game"
+        },
+        "1": {
+          "heading": "Solusi lengkap perbaikan konsol retro hingga modern"
+        },
+        "2": {
+          "heading": "Bergabung bersama ribuan teknisi dan penggemar konsol"
+        }
+      },
+      "copyright": "© AADK 2026"
+    },
+    "consoleSection": {
+      "title": "Konsol Yang Tersedia",
+      "ariaLabel": "Konsol Yang Tersedia"
+    },
+    "controls": {
+      "previous": "Sebelumnya",
+      "next": "Berikutnya"
+    },
+    "features": {
+      "guide": {
+        "title": "Panduan",
+        "description": "Temukan solusi dari masalah yang kamu alami pada konsolmu",
+        "button": "Jelajahi Konsol"
+      },
+      "forum": {
+        "title": "Forum",
+        "description": "Bagikan pengalaman, tanya solusi, dan diskusi bersama sesama penggemar konsol",
+        "button": "Jelajahi Forum"
+      },
+      "technician": {
+        "title": "Teknisi",
+        "description": "Daftar menjadi teknisi. Bantu penggemar konsol lain. Upload tutorialmu sendiri",
+        "button": "Daftar Menjadi Teknisi"
+      }
+    },
+    "faq": "Pertanyaan Umum",
+    "ariaFaq": "Pertanyaan Umum",
+    "faqItems": {
+      "whatIsAadkQuestion": "Apa itu AADK?",
+      "whatIsAadkTitle": "AADK (Ada Apa Dengan Konsol) adalah ...",
+      "whatIsAadkAnswer": "AADK (Ada Apa Dengan Konsol) adalah pusat informasi, panduan perbaikan, dan komunitas konsol game untuk para penggemar konsol retro maupun modern. Kami menyediakan katalog konsol lengkap, tutorial perbaikan langkah demi langkah, dan ruang diskusi forum yang ramah.",
+      "missingModelQuestion": "Mengapa Model Konsol Saya Tidak Ada?",
+      "missingModelTitle": "Ketersediaan Model Konsol",
+      "missingModelAnswer": "Model konsol akan terus ditambahkan ke dalam database AADK secara berkala. Jika model yang kamu cari belum tersedia, kamu dapat menghubungi pengelola atau membuka topik diskusi di forum.",
+      "uploadTutorialQuestion": "Apakah Saya Bisa Mengupload Tutorial Sendiri?",
+      "uploadTutorialTitle": "Pengunggahan Tutorial",
+      "uploadTutorialAnswer": "Pengguna yang memenuhi kualifikasi dapat mengajukan diri menjadi Teknisi resmi AADK. Setelah permohonan disetujui, kamu dapat menulis dan mempublikasikan tutorial perbaikan konsol buatanmu sendiri.",
+      "technicianBenefitQuestion": "Apa Manfaat Dari Menjadi Teknisi?",
+      "technicianBenefitTitle": "Keuntungan Teknisi AADK",
+      "technicianBenefitAnswer": "Sebagai teknisi resmi, kamu mendapatkan badge teknisi khusus di profil dan forum, dapat membagikan panduan berharga kepada komunitas, serta berkontribusi langsung memajukan ekosistem pecinta konsol game."
+    }
+  },
+  "about": {
+    "title": "Cerita Kami",
+    "intro": "AADK hadir sebagai ruang berbagi untuk mengenal, merawat, dan merayakan konsol game. Kami mengumpulkan pengetahuan teknis dan cerita komunitas agar setiap konsol punya kesempatan untuk kembali dimainkan.",
+    "founders": {
+      "aruna": {
+        "role": "Co-founder · Dokumentasi & Komunitas",
+        "description": "Menyusun cerita, panduan, dan percakapan yang membuat dunia konsol terasa lebih dekat. Aruna menjaga agar pengetahuan teknis tetap mudah dipahami dan menyenangkan untuk dibagikan."
+      },
+      "rizza": {
+        "role": "Co-founder · Riset & Perbaikan",
+        "description": "Berangkat dari rasa ingin tahu pada benda-benda lama, Rizza mengembangkan referensi perbaikan dan riset konsol untuk membantu lebih banyak perangkat tetap hidup lebih lama."
+      }
+    }
+  },
+  "consoles": {
+    "title": "KONSOL",
+    "srSearch": "Cari konsol",
+    "placeholder": "Ketik konsol yang kamu ingin cari...",
+    "notFoundTitle": "Konsol tidak ditemukan",
+    "notFoundDescription": "Coba ubah kata pencarian atau filter yang dipilih.",
+    "resetFilters": "Reset filter",
+    "sidebar": {
+      "filterBy": "Cari Berdasarkan",
+      "reset": "Reset",
+      "brand": "Merek",
+      "consoleType": "Tipe Konsol",
+      "releaseYear": "Tahun Rilis",
+      "fromYear": "Dari Tahun",
+      "toYear": "Hingga Tahun",
+      "minYear": "Tahun rilis minimum",
+      "maxYear": "Tahun rilis maksimum"
+    }
+  },
+  "consoleDetail": {
+    "tabs": {
+      "description": "Deskripsi",
+      "models": "Model Konsol",
+      "tutorials": "Tutorial Konsol"
+    },
+    "notFoundTitle": "Console tidak ditemukan",
+    "notFoundDescription": "Data console yang kamu cari belum tersedia.",
+    "backToList": "Kembali ke daftar console",
+    "emptyTutorials": "Tutorial untuk console ini sedang disiapkan.",
+    "sectionDescription": "DESKRIPSI",
+    "sectionModels": "MODEL KONSOL",
+    "sectionTutorials": "TUTORIAL KONSOL"
+  },
+  "tutorial": {
+    "tabs": {
+      "tools": "Alat & Bahan",
+      "warning": "Peringatan",
+      "steps": "Langkah-Langkah",
+      "comments": "Komentar"
+    },
+    "notFoundTitle": "Tutorial tidak ditemukan",
+    "notFoundDescription": "Tutorial yang kamu cari belum tersedia untuk console ini.",
+    "backToConsole": "Kembali ke console",
+    "sectionTools": "ALAT DAN BAHAN",
+    "toolsLabel": "Alat",
+    "materialsLabel": "Bahan",
+    "sectionWarning": "PERINGATAN",
+    "warningIntro": "Yang perlu diperhatikan dalam panduan ini:",
+    "tipsLabel": "Tips",
+    "sectionSteps": "LANGKAH-LANGKAH",
+    "sectionComments": "KOMENTAR",
+    "commentUser": "Kamu",
+    "commentJustNow": "Baru saja",
+    "author": "Penulis",
+    "date": "Tanggal"
+  },
+  "forum": {
+    "title": "FORUM",
+    "srSearch": "Cari forum",
+    "placeholder": "Cari topik, masalah, atau diskusi...",
+    "trending": "Trending Hari Ini",
+    "postHeading": "Post Forum",
+    "count": "{count} diskusi ditemukan",
+    "notFoundTitle": "Post tidak ditemukan",
+    "notFoundDescription": "Coba ubah kata pencarian atau filter yang dipilih.",
+    "resetFilters": "Reset filter",
+    "openPost": "Buka post {title}",
+    "filter": {
+      "searchBy": "Cari Berdasarkan",
+      "reset": "Reset",
+      "topic": "Topik",
+      "sort": "Urutkan",
+      "allTopics": "Semua Topik",
+      "latest": "Terbaru",
+      "popular": "Paling Disukai",
+      "comments": "Komentar Terbanyak",
+      "readers": "Paling Dibaca",
+      "topicOptions": {
+        "all": "Semua Topik",
+        "hardwareTechnical": "Perangkat Keras & Teknis",
+        "softwareSystem": "Perangkat Lunak & Sistem",
+        "serverNetwork": "Server & Jaringan",
+        "accessoriesController": "Aksesori & Kontroler",
+        "storageMemory": "Penyimpanan & Memori",
+        "maintenanceCare": "Perawatan & Pemeliharaan",
+        "serviceSparePart": "Layanan & Spare Part",
+        "general": "Umum"
+      }
+    },
+    "postCard": {
+      "readMore": "Baca Lebih Lanjut",
+      "report": "Laporkan post",
+      "moderation": "Moderasi",
+      "reportTitle": "Laporkan postingan",
+      "closeReport": "Tutup formulir laporan",
+      "targetType": "Target type",
+      "targetId": "Target id",
+      "reportReason": "Alasan laporan",
+      "reportReasonPlaceholder": "Ceritakan detail pelanggaran yang ditemukan...",
+      "reportReasonRequired": "Alasan laporan wajib diisi untuk melanjutkan.",
+      "cancel": "Batal",
+      "submit": "Kirim laporan",
+      "submitting": "Mengirim...",
+      "titleLabel": "Judul:",
+      "success": "Laporan berhasil dikirim ke moderator.",
+      "error": "Gagal mengirim laporan."
+    },
+    "postActions": {
+      "like": "Suka",
+      "comments": "Komentar"
+    }
+  },
+  "forumDetail": {
+    "notFoundTitle": "Post tidak ditemukan",
+    "notFoundDescription": "Diskusi yang kamu cari mungkin sudah dipindahkan.",
+    "backToForum": "Kembali ke Forum",
+    "trending": "Trending Hari Ini",
+    "commentUser": "Kamu",
+    "commentJustNow": "Baru saja",
+    "commentLabel": "Tulis komentar",
+    "commentPlaceholder": "Balas postingan ini ....",
+    "submitAriaLabel": "Kirim komentar"
+  },
+  "auth": {
+    "login": {
+      "welcome": "Selamat Datang Kembali!",
+      "username": "Email atau Username",
+      "password": "Password",
+      "loginButton": "Login",
+      "loggingIn": "Memproses...",
+      "signupPrompt": "Belum memiliki akun?",
+      "signupLink": "Daftar",
+      "heroTagline": "Pusat informasi, panduan perbaikan, dan komunitas konsol game",
+      "invalidCredentials": "Username atau password salah.",
+      "configurationUnavailable": "Konfigurasi Supabase belum lengkap. Periksa NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, dan SUPABASE_SERVICE_ROLE_KEY.",
+      "databasePermissionUnavailable": "Izin database untuk login belum tersedia. Jalankan migrasi terbaru dari folder supabase/migrations.",
+      "serviceUnavailable": "Layanan autentikasi tidak tersedia. Periksa konfigurasi Supabase lalu coba lagi.",
+      "copyright": "© AADK 2026"
+    },
+    "register": {
+      "statusNext2": "2 Langkah lagi!",
+      "statusNext1": "1 Langkah lagi!",
+      "statusSuccess": "Pendaftaran berhasil!",
+      "accountErrorGender": "Pilih gender terlebih dahulu.",
+      "profileErrorUsername": "Username wajib diisi.",
+      "profileErrorIncomplete": "Data akun belum lengkap.",
+      "profileErrorAvatarType": "Foto profil harus berformat JPG, PNG, atau WebP.",
+      "profileErrorAvatarSize": "Ukuran foto profil maksimal 5 MB.",
+      "profileErrorInvalidInput": "Periksa kembali data pendaftaran dan pastikan password minimal 6 karakter.",
+      "profileErrorUsernameTaken": "Username sudah digunakan. Pilih username lain.",
+      "profileErrorEmailTaken": "Email sudah terdaftar. Gunakan email lain atau masuk ke akun tersebut.",
+      "profileErrorEmailConfirmation": "Akun sudah dibuat, tetapi konfirmasi email masih aktif. Matikan konfirmasi email di pengaturan Supabase untuk mengaktifkan login langsung.",
+      "profileErrorDateNotSaved": "Akun aktif, tetapi tanggal lahir belum tersimpan.",
+      "profileErrorAvatarUpload": "Akun aktif, tetapi foto profil gagal diunggah. Kamu bisa melanjutkan dan mengubahnya nanti.",
+      "profileErrorFailed": "Registrasi gagal. Silakan coba lagi.",
+      "step1Title": "Siapakah kamu?",
+      "step2Title": "Bagaimana penampilanmu?",
+      "step3Title": "Jago melakukan modding?",
+      "step3Subtitle": "Ayo daftar sebagai Teknisi!",
+      "skip": "Lewati",
+      "becomeTechnician": "Registrasi Menjadi Teknisi",
+      "genderLabel": "Gender",
+      "male": "Laki-laki",
+      "female": "Perempuan",
+      "dateOfBirth": "Tanggal lahir",
+      "nextStep": "Lanjut ke tahap berikutnya",
+      "photoProfile": "Foto profil",
+      "username": "Username",
+      "email": "Email",
+      "password": "Password",
+      "successMessage": "Pendaftaran berhasil!"
+    }
+  },
+  "profile": {
+    "summary": {
+      "badge": "Profil Saya",
+      "title": "Profil Saya",
+      "description": "Kelola akun, preferensi, dan aktivitas komunitas kamu di satu tempat.",
+      "preferencesButton": "Pengaturan Profil",
+      "activityButton": "Aktivitasmu",
+      "stats": {
+        "account": "Status akun",
+        "accountValue": "Aktif",
+        "savedGuides": "Panduan tersimpan",
+        "replies": "Balasan"
+      }
+    },
+    "preferences": {
+      "badge": "Akun",
+      "title": "Pengaturan Profil",
+      "description": "Sesuaikan tampilan, notifikasi, dan bahasa agar pengalaman AADK lebih nyaman.",
+      "cards": {
+        "display": "Tampilan",
+        "displayValue": "Retro Pixel",
+        "notifications": "Notifikasi",
+        "notificationsValue": "Aktif"
+      }
+    },
+    "activity": {
+      "badge": "Aktivitas",
+      "title": "Aktivitasmu",
+      "description": "Berikut ringkasan aktivitas terbaru yang kamu lakukan di komunitas AADK.",
+      "items": {
+        "reply": "Membalas komentar di forum Nintendo",
+        "tutorial": "Menyimpan tutorial perbaikan untuk PlayStation 2",
+        "forum": "Membuat topik baru terkait masalah konsol",
+        "badge": "Mendapatkan badge kontributor aktif"
+      }
+    }
+  },
+  "common": {
+    "notFound": "404",
+    "back": "Kembali"
+  }
+}
