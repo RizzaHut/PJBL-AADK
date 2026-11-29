@@ -1,0 +1,85 @@
+/*
+ * Pelengkap untuk markup Next.js di atas CSS prototipe (base.css / moderator.css / profil.css).
+ * - Tautan <a> (next-intl Link) menggantikan <button> pada nav, pil, pager, dan aksi baris.
+ * - <dialog> bawaan browser menggantikan div .drawer / .modal + .scrim buatan sendiri.
+ * Semua aturan di bawah .aadk-dash dan tanpa @layer, supaya menang atas reset situs utama.
+ */
+
+/* ---------- tautan bergaya tombol ---------- */
+.aadk-dash a.btn,
+.aadk-dash a.btn:hover,
+.aadk-dash a.iconbtn,
+.aadk-dash a.iconbtn:hover,
+.aadk-dash a.rowbtn,
+.aadk-dash a.rowbtn:hover,
+.aadk-dash a.pill,
+.aadk-dash a.pill:hover,
+.aadk-dash a.nav-item,
+.aadk-dash a.nav-item:hover,
+.aadk-dash .pager a,
+.aadk-dash .pager a:hover,
+.aadk-dash a.sortlink,
+.aadk-dash a.sortlink:hover,
+.aadk-dash a.side-acct,
+.aadk-dash a.side-acct:hover,
+.aadk-dash a.skip-link {
+  text-decoration: none;
+}
+.aadk-dash a.rowbtn { display: inline-flex; align-items: center; }
+.aadk-dash .pager a { display: inline-flex; align-items: center; justify-content: center; }
+.aadk-dash .pager a[aria-disabled="true"] { pointer-events: none; opacity: 0.4; }
+.aadk-dash a.sortlink { color: inherit; display: inline-flex; align-items: center; }
+.aadk-dash a.side-acct { color: inherit; }
+
+/* ---------- lompat ke konten ---------- */
+.aadk-dash .skip-link {
+  position: absolute; left: 12px; top: -48px; z-index: 100;
+  background: #fff; color: var(--ink); border: 2px solid var(--blue);
+  padding: 8px 14px; border-radius: 8px; font-weight: 500;
+}
+.aadk-dash .skip-link:focus { top: 12px; }
+
+/* ---------- dialog bawaan sebagai drawer / modal ---------- */
+.aadk-dash dialog.drawer,
+.aadk-dash dialog.modal {
+  padding: 0; border: 0; margin: 0; color: inherit; overflow: visible;
+  max-width: none; max-height: none;
+}
+.aadk-dash dialog.drawer:not([open]),
+.aadk-dash dialog.modal:not([open]) { display: none; }
+
+.aadk-dash dialog.drawer[open] {
+  display: flex; inset: 0 0 0 auto; height: 100%;
+}
+.aadk-dash dialog.modal[open] {
+  display: flex; inset: auto; top: 50%; left: 50%; height: auto; max-height: 88vh;
+}
+.aadk-dash dialog.drawer::backdrop,
+.aadk-dash dialog.modal::backdrop {
+  background: rgba(18, 32, 48, 0.38);
+  opacity: 0; transition: opacity 0.16s;
+}
+.aadk-dash dialog.drawer.on::backdrop,
+.aadk-dash dialog.modal.on::backdrop { opacity: 1; }
+
+/* Kunci scroll halaman saat ada dialog terbuka. */
+body:has(.aadk-dash dialog[open]) { overflow: hidden; }
+
+/* ---------- toast dengan tombol aksi ---------- */
+.aadk-dash .toast.on { pointer-events: auto; }
+.aadk-dash a.todo-row,
+.aadk-dash a.todo-row:hover { text-decoration: none; color: inherit; }
+
+/* ---------- tabel ---------- */
+.aadk-dash .dt th.num > a.sortlink { justify-content: flex-end; }
+.aadk-dash .dt-pills { display: flex; }
+.aadk-dash .dt-tools .sel { max-width: 100%; }
+.aadk-dash .dtx.is-pending .dt-card { opacity: 0.65; transition: opacity 0.15s; }
+
+/* ---------- grafik ---------- */
+.aadk-dash .chart-fallback { font-size: 13px; color: var(--muted); padding: 24px 0; text-align: center; }
+
+/* Sub-tab profil berupa tautan (route), bukan tombol. */
+.aadk-dash.dash-profil .subtabs a{display:inline-flex;align-items:center;height:40px;padding:0 2px;margin-bottom:-1px;border-bottom:2px solid transparent;color:var(--muted);text-decoration:none}
+.aadk-dash.dash-profil .subtabs a:hover{color:var(--ink)}
+.aadk-dash.dash-profil .subtabs a[aria-current="page"]{color:var(--ink);font-weight:500;border-bottom-color:var(--blue)}
