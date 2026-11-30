@@ -1,7 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { keluar } from "@/lib/actions/auth";
-import { inisial } from "@/lib/format";
 import type { Sesi } from "@/types/domain";
 import { Icon } from "./Icon";
 import { ShellFrame } from "./ShellFrame";
@@ -38,9 +37,6 @@ export async function Shell({
   const foot = (
     <>
       <Link className="side-acct" href={akunHref} aria-label={t("ui.akunSaya")}>
-        <span className="tb-av" aria-hidden="true">
-          {inisial(sesi.username).slice(0, 1)}
-        </span>
         <span className="acct-t">
           <b>{sesi.username}</b>
           <small>{t(`peran.${sesi.peran}`)}</small>

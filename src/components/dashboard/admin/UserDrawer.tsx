@@ -18,7 +18,6 @@ interface Props {
   username: string;
   email: string;
   peran: PeranPengguna;
-  inisial: string;
   aktifLabel: string;
   sejakLabel: string;
   tutupHref: string;
@@ -27,7 +26,7 @@ interface Props {
 type Dialog = "peran" | "moderator" | "hapus" | null;
 
 /** Drawer detail pengguna: ubah peran, jadikan moderator, hapus akun (semuanya lewat dialog). */
-export function UserDrawer({ id, username, email, peran, inisial, aktifLabel, sejakLabel, tutupHref }: Props) {
+export function UserDrawer({ id, username, email, peran, aktifLabel, sejakLabel, tutupHref }: Props) {
   const router = useRouter();
   const toast = useToast();
   const [pilih, setPilih] = useState<PeranPengguna>(peran);
@@ -45,14 +44,9 @@ export function UserDrawer({ id, username, email, peran, inisial, aktifLabel, se
 
   return (
     <Drawer judul="Detail pengguna" tutupHref={tutupHref}>
-      <div className="row-flex" style={{ gap: 14, marginBottom: 18 }}>
-        <span className="av" style={{ width: 56, height: 56, fontSize: 18 }} aria-hidden="true">
-          {inisial}
-        </span>
-        <div>
-          <div style={{ fontWeight: 600, fontSize: 16 }}>{username}</div>
-          <div className="cell-sub">{email}</div>
-        </div>
+      <div style={{ marginBottom: 18 }}>
+        <div style={{ fontWeight: 600, fontSize: 16 }}>{username}</div>
+        <div className="cell-sub">{email}</div>
       </div>
       <KV
         item={[

@@ -35,15 +35,16 @@ export async function StafTable({ list, param }: { list: ListHasil<Staf>; param:
         r.peran === "moderator" ? (
           <TombolHapus
             label={`Cabut moderator ${r.username}`}
-            judul="Hapus akun moderator ini?"
+            judul="Cabut akses moderator?"
             isi={
               <>
-                Akun <b>{r.username}</b> tidak bisa masuk lagi ke dashboard moderator. Tindakan ini tidak bisa dikembalikan.
+                Akses moderator untuk <b>{r.username}</b> akan dicabut. Akun hasil promosi kembali menjadi anggota;
+                akun undangan akan dihapus.
               </>
             }
-            labelOk="Hapus akun"
+            labelOk="Cabut akses"
             jalankan={cabutModerator.bind(null, r.id)}
-            pesanSukses="Akun moderator dihapus."
+            pesanSukses="Akses moderator dicabut."
           />
         ) : null
       }

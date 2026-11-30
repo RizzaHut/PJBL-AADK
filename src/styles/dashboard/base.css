@@ -121,8 +121,6 @@
 .aadk-dash .pills button[aria-selected="true"]{background:var(--info-bg);border-color:var(--blue-soft);color:var(--blue);font-weight:600}
 .aadk-dash [hidden]{display:none !important}
 .aadk-dash .phead{display:flex;gap:18px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:18px;flex-wrap:wrap}
-.aadk-dash .pavatar{width:82px;height:82px;border-radius:14px;border:1.5px dashed var(--dash);display:grid;place-items:center;
-  background:var(--tint);color:var(--blue);font-size:26px;font-weight:600;flex:none}
 .aadk-dash .pname{font-size:20px;font-weight:600}
 .aadk-dash .pmeta{display:flex;flex-direction:column;gap:5px;margin-top:8px}
 .aadk-dash .pmeta span{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--muted)}
@@ -156,8 +154,6 @@
 .aadk-dash .cell-snippet{color:var(--muted);max-width:340px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .aadk-dash .thumb{width:44px;height:32px;border-radius:7px;background:var(--info-bg);color:var(--blue);display:grid;place-items:center;
   font-size:11px;font-weight:600;flex:none;border:1px solid #DCE9F8}
-.aadk-dash .av{width:32px;height:32px;border-radius:50%;background:var(--info-bg);color:var(--blue);display:grid;place-items:center;
-  font-size:12.5px;font-weight:600;flex:none}
 .aadk-dash .row-flex{display:flex;align-items:center;gap:10px}
 .aadk-dash .dt-empty{padding:42px 16px;text-align:center;color:var(--muted)}
 .aadk-dash .dt-empty strong{display:block;color:var(--ink);font-weight:500;margin-bottom:4px}
@@ -291,7 +287,6 @@
 .aadk-dash .todo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border:1px solid #E0B15F;background:#FFF6E0;color:#5C3A00;border-radius:10px;margin-bottom:16px}
 .aadk-dash .nav-count{margin-left:auto;background:#D4421B;color:#fff;border-radius:999px;font-size:12px;padding:0 8px;line-height:20px;font-weight:600}
 .aadk-dash .main{padding:26px 30px 72px}
-.aadk-dash .tb-av{width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
 .aadk-dash .stats{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
 .aadk-dash .st{border:1px solid var(--line-2);border-radius:12px;padding:18px;background:#fff;display:flex;flex-direction:column;gap:14px;justify-content:space-between}
 .aadk-dash .st-hero{grid-column:span 6;background:#000;border-color:#000;color:#fff}

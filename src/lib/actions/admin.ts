@@ -2,17 +2,18 @@
 
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth/session";
-import { ATURAN_FOTO_KARTU, ATURAN_GAMBAR, bacaHarga, galatBerkas, galatEmail, galatHarga, galatNamaWajib, galatTahunRilis, galatUsername, galatWhatsapp } from "@/lib/validasi";
+import { ATURAN_FOTO_KARTU, galatBerkas, galatEmail, galatNamaWajib, galatTahunRilis, galatUsername } from "@/lib/validasi";
 import {
   hapusBerkasMilik,
   pathDariUrlPublik,
   unggahBerkas,
 } from "@/lib/supabase/storage";
+import type { BucketSupabase } from "@/lib/supabase/storage";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { gagal, sukses, type ActionResult } from "./hasil";
 import type { KeadaanForm } from "./profil";
-import type { KategoriProduk, KondisiProduk, Merek, PeranPengguna, TipeKonsol } from "@/types/domain";
+import type { Merek, PeranPengguna, TipeKonsol } from "@/types/domain";
 
 function segarkan(...jalur: string[]) {
   revalidatePath("/[locale]/admin", "layout");
@@ -39,10 +40,23 @@ async function hapusPathPunyaku(
   await hapusBerkasMilik(supabase, bucket, pemilik, milik);
 }
 
+async function hapusGambarKonsol(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  gambar: (string | null | undefined)[],
+) {
+  const paths = [...new Set(
+    gambar
+      .filter((path): path is string => Boolean(path))
+      .map((path) => pathDariUrlPublik("listing-photos", path))
+      .filter((path) => !/^https?:\/\//i.test(path)),
+  )];
+  if (!paths.length) return;
+  const { error } = await supabase.storage.from("listing-photos").remove(paths);
+  if (error) throw error;
+}
+
 const MEREK: Merek[] = ["Nintendo", "Playstation", "Xbox"];
 const TIPE: TipeKonsol[] = ["home_console", "hybrid_console", "handheld_console"];
-const KATEGORI: KategoriProduk[] = ["konsol", "aksesoris", "komponen"];
-const KONDISI: KondisiProduk[] = ["baru", "bekas"];
 
 export async function simpanKonsol(_sebelumnya: KeadaanForm<{ id: string }>, data: FormData): Promise<ActionResult<{ id: string }>> {
   const sesi = await requireRole("super_admin");
@@ -54,6 +68,9 @@ export async function simpanKonsol(_sebelumnya: KeadaanForm<{ id: string }>, dat
   const deskripsi = teks(data, "deskripsi");
   const tahun = teks(data, "tahun");
   const foto = berkas(data.get("foto"));
+  const banner = berkas(data.get("banner"));
+  const hapusFoto = data.get("hapus_foto") === "true";
+  const hapusBanner = data.get("hapus_banner") === "true";
   const kolom: Record<string, string> = {};
   if (!MEREK.includes(merek)) kolom.merek = "Pilih merek.";
   if (!TIPE.includes(tipe)) kolom.tipe = "Pilih tipe.";
@@ -66,6 +83,10 @@ export async function simpanKonsol(_sebelumnya: KeadaanForm<{ id: string }>, dat
     const errorFoto = galatBerkas(foto, ATURAN_FOTO_KARTU);
     if (errorFoto) kolom.foto = errorFoto;
   }
+  if (banner) {
+    const errorBanner = galatBerkas(banner, ATURAN_FOTO_KARTU);
+    if (errorBanner) kolom.banner = errorBanner;
+  }
   if (Object.keys(kolom).length) return gagal("Periksa kolom yang ditandai.", kolom);
 
   const { data: duplikat, error: errorDuplikat } = await supabase
@@ -77,49 +98,76 @@ export async function simpanKonsol(_sebelumnya: KeadaanForm<{ id: string }>, dat
   if (errorDuplikat) return gagal("Nama konsol tidak dapat diperiksa.");
   if (duplikat) return gagal("Nama konsol sudah ada.", { nama: "Nama konsol sudah ada." });
   const { data: lama, error: errorLama } = id
-    ? await supabase.from("konsol").select("url_gambar_kartu").eq("id", id).maybeSingle()
+    ? await supabase.from("konsol").select("url_gambar_kartu,url_gambar_banner").eq("id", id).maybeSingle()
     : { data: null, error: null };
   if (errorLama) return gagal("Konsol tidak dapat dimuat.");
   if (id && !lama) return gagal("Konsol tidak ditemukan.");
 
-  const pathFoto = foto ? await unggahBerkas(supabase, "listing-photos", sesi.id, foto) : null;
+  let pathFoto: string | null = null;
+  let pathBanner: string | null = null;
+  try {
+    if (foto) pathFoto = await unggahBerkas(supabase, "listing-photos", sesi.id, foto);
+    if (banner) pathBanner = await unggahBerkas(supabase, "listing-photos", sesi.id, banner);
+  } catch {
+    await hapusPathPunyaku(
+      supabase,
+      "listing-photos",
+      sesi.id,
+      [pathFoto, pathBanner].filter((path): path is string => Boolean(path)),
+    );
+    return gagal("Gambar konsol tidak dapat diunggah.");
+  }
   const values = {
     nama,
     merek,
     tipe,
     deskripsi: deskripsi || null,
     tahun_rilis: Number(tahun),
-    ...(pathFoto ? { url_gambar_kartu: pathFoto } : {}),
+    ...(pathFoto ? { url_gambar_kartu: pathFoto } : hapusFoto ? { url_gambar_kartu: null } : {}),
+    ...(pathBanner ? { url_gambar_banner: pathBanner } : hapusBanner ? { url_gambar_banner: null } : {}),
   };
   const hasil = id
     ? await supabase.from("konsol").update(values).eq("id", id).select("id").maybeSingle()
     : await supabase.from("konsol").insert(values).select("id").single();
   if (hasil.error || !hasil.data) {
-    if (pathFoto) await hapusPathPunyaku(supabase, "listing-photos", sesi.id, [pathFoto]);
+    await hapusPathPunyaku(
+      supabase,
+      "listing-photos",
+      sesi.id,
+      [pathFoto, pathBanner].filter((path): path is string => Boolean(path)),
+    );
     return gagal("Konsol tidak dapat disimpan.");
   }
-  if (pathFoto && lama?.url_gambar_kartu) {
-    await hapusPathPunyaku(supabase, "listing-photos", sesi.id, [lama.url_gambar_kartu]);
-  }
+  await hapusGambarKonsol(supabase, [
+    ...(pathFoto || hapusFoto ? [lama?.url_gambar_kartu] : []),
+    ...(pathBanner || hapusBanner ? [lama?.url_gambar_banner] : []),
+  ]);
   segarkan("/[locale]/consoles");
   return sukses(id ? "Konsol diperbarui." : "Konsol ditambahkan.", { id: hasil.data.id });
 }
 
 export async function hapusKonsol(id: string): Promise<ActionResult> {
-  const sesi = await requireRole("super_admin");
+  await requireRole("super_admin");
   const supabase = await createClient();
   const { data: konsol, error: errorKonsol } = await supabase
     .from("konsol")
-    .select("url_gambar_kartu")
+    .select("url_gambar_kartu,url_gambar_banner")
     .eq("id", id)
     .maybeSingle();
   if (errorKonsol) return gagal("Konsol tidak dapat dimuat.");
   if (!konsol) return gagal("Konsol tidak ditemukan.");
+  const { data: models, error: errorModels } = await supabase
+    .from("model_konsol")
+    .select("url_gambar_banner")
+    .eq("konsol_id", id);
+  if (errorModels) return gagal("Gambar model konsol tidak dapat dimuat.");
   const { error } = await supabase.from("konsol").delete().eq("id", id);
   if (error) return gagal("Konsol tidak dapat dihapus. Hapus atau pindahkan tutorial terkait terlebih dahulu.");
-  if (konsol.url_gambar_kartu) {
-    await hapusPathPunyaku(supabase, "listing-photos", sesi.id, [konsol.url_gambar_kartu]);
-  }
+  await hapusGambarKonsol(supabase, [
+    konsol.url_gambar_kartu,
+    konsol.url_gambar_banner,
+    ...(models ?? []).map((model) => model.url_gambar_banner),
+  ]);
   segarkan("/[locale]/consoles");
   return sukses("Konsol dihapus.");
 }
@@ -133,6 +181,7 @@ export async function simpanModel(_sebelumnya: KeadaanForm<{ id: string }>, data
   const tahun = teks(data, "tahun");
   const kode = teks(data, "kode");
   const banner = berkas(data.get("banner"));
+  const hapusBanner = data.get("hapus_banner") === "true";
   const warna = data.getAll("warna").map(String).map((value) => value.trim()).filter(Boolean);
   const konektivitas = data.getAll("konektivitas").map(String).map((value) => value.trim()).filter(Boolean);
   const kolom: Record<string, string> = {};
@@ -155,7 +204,14 @@ export async function simpanModel(_sebelumnya: KeadaanForm<{ id: string }>, data
     : { data: null, error: null };
   if (errorLama) return gagal("Model tidak dapat dimuat.");
   if (id && !lama) return gagal("Model tidak ditemukan.");
-  const pathBanner = banner ? await unggahBerkas(supabase, "listing-photos", sesi.id, banner) : null;
+  let pathBanner: string | null = null;
+  if (banner) {
+    try {
+      pathBanner = await unggahBerkas(supabase, "listing-photos", sesi.id, banner);
+    } catch {
+      return gagal("Gambar model tidak dapat diunggah.");
+    }
+  }
   const values = {
     konsol_id: konsolId,
     nama,
@@ -165,7 +221,7 @@ export async function simpanModel(_sebelumnya: KeadaanForm<{ id: string }>, data
     media_penyimpanan: teks(data, "media") || null,
     opsi_warna: warna,
     konektivitas,
-    ...(pathBanner ? { url_gambar_banner: pathBanner } : {}),
+    ...(pathBanner ? { url_gambar_banner: pathBanner } : hapusBanner ? { url_gambar_banner: null } : {}),
   };
   const hasil = id
     ? await supabase.from("model_konsol").update(values).eq("id", id).eq("konsol_id", konsolId).select("id").maybeSingle()
@@ -174,15 +230,15 @@ export async function simpanModel(_sebelumnya: KeadaanForm<{ id: string }>, data
     if (pathBanner) await hapusPathPunyaku(supabase, "listing-photos", sesi.id, [pathBanner]);
     return gagal("Model tidak dapat disimpan.");
   }
-  if (pathBanner && lama?.url_gambar_banner) {
-    await hapusPathPunyaku(supabase, "listing-photos", sesi.id, [lama.url_gambar_banner]);
+  if (pathBanner || hapusBanner) {
+    await hapusGambarKonsol(supabase, [lama?.url_gambar_banner]);
   }
   segarkan("/[locale]/consoles");
   return sukses(id ? "Model diperbarui." : "Model ditambahkan.", { id: hasil.data.id });
 }
 
 export async function hapusModel(id: string): Promise<ActionResult> {
-  const sesi = await requireRole("super_admin");
+  await requireRole("super_admin");
   const supabase = await createClient();
   const { data: model, error: errorModel } = await supabase.from("model_konsol").select("url_gambar_banner").eq("id", id).maybeSingle();
   if (errorModel) return gagal("Model tidak dapat dimuat.");
@@ -190,140 +246,10 @@ export async function hapusModel(id: string): Promise<ActionResult> {
   const { error } = await supabase.from("model_konsol").delete().eq("id", id);
   if (error) return gagal("Model tidak dapat dihapus.");
   if (model.url_gambar_banner) {
-    await hapusPathPunyaku(supabase, "listing-photos", sesi.id, [model.url_gambar_banner]);
+    await hapusGambarKonsol(supabase, [model.url_gambar_banner]);
   }
   segarkan("/[locale]/consoles");
   return sukses("Model dihapus.");
-}
-
-export async function simpanProduk(_sebelumnya: KeadaanForm<{ id: string }>, data: FormData): Promise<ActionResult<{ id: string }>> {
-  const sesi = await requireRole("super_admin");
-  const supabase = await createClient();
-  const id = teks(data, "id");
-  const judul = teks(data, "judul");
-  const kategori = teks(data, "kategori") as KategoriProduk;
-  const kondisi = teks(data, "kondisi") as KondisiProduk;
-  const lokasi = teks(data, "lokasi");
-  const harga = teks(data, "harga");
-  const deskripsi = teks(data, "deskripsi");
-  const files = data.getAll("foto").map(berkas).filter((file): file is File => file !== null);
-  const kolom: Record<string, string> = {};
-  const errorJudul = galatNamaWajib(judul, "Judul produk wajib diisi.");
-  const errorHarga = galatHarga(harga);
-  if (errorJudul) kolom.judul = errorJudul;
-  if (!KATEGORI.includes(kategori)) kolom.kategori = "Pilih kategori.";
-  if (!KONDISI.includes(kondisi)) kolom.kondisi = "Pilih kondisi.";
-  if (!lokasi) kolom.lokasi = "Lokasi wajib diisi.";
-  if (deskripsi.length > 2000) kolom.deskripsi = "Maksimal 2000 karakter.";
-  if (errorHarga) kolom.harga = errorHarga;
-  if (files.length > 5) kolom.foto = "Maksimal 5 foto.";
-  else {
-    const errorFoto = files.map((file) => galatBerkas(file, ATURAN_GAMBAR)).find(Boolean);
-    if (errorFoto) kolom.foto = errorFoto;
-  }
-  if (Object.keys(kolom).length) return gagal("Periksa kolom yang ditandai.", kolom);
-
-  const { data: lama, error: errorLama } = id
-    ? await supabase.from("produk_toko").select("gambar,status").eq("id", id).maybeSingle()
-    : { data: null, error: null };
-  if (errorLama) return gagal("Produk tidak dapat dimuat.");
-  if (id && !lama) return gagal("Produk tidak ditemukan.");
-  if (lama && lama.status !== "available") return gagal("Produk terkait transaksi dan tidak dapat diubah.");
-  const gambarTetap = new Set(
-    data.getAll("foto_tetap").map(String).map((path) => pathDariUrlPublik("listing-photos", path)),
-  );
-  const gambarLama = new Set(lama?.gambar ?? []);
-  if ([...gambarTetap].some((path) => !gambarLama.has(path))) return gagal("Daftar foto produk tidak valid.");
-  if (gambarTetap.size + files.length > 5) return gagal("Maksimal 5 foto.", { foto: "Maksimal 5 foto." });
-  const uploaded: string[] = [];
-  try {
-    for (const file of files) uploaded.push(await unggahBerkas(supabase, "listing-photos", sesi.id, file));
-  } catch (error) {
-    await hapusPathPunyaku(supabase, "listing-photos", sesi.id, uploaded);
-    throw error;
-  }
-  const gambar = [...gambarTetap, ...uploaded];
-  const values = {
-    judul,
-    deskripsi,
-    kategori,
-    kondisi,
-    lokasi,
-    harga: bacaHarga(harga),
-    gambar,
-  };
-  const hasil = id
-    ? await supabase.from("produk_toko").update(values).eq("id", id).select("id").maybeSingle()
-    : await supabase.from("produk_toko").insert(values).select("id").single();
-  if (hasil.error || !hasil.data) {
-    await hapusPathPunyaku(supabase, "listing-photos", sesi.id, uploaded);
-    return gagal("Produk tidak dapat disimpan.");
-  }
-  if (lama) {
-    await hapusPathPunyaku(
-      supabase,
-      "listing-photos",
-      sesi.id,
-      lama.gambar.filter((path) => !gambarTetap.has(path)),
-    );
-  }
-  segarkan("/[locale]/home");
-  return sukses(id ? "Produk diperbarui." : "Produk ditambahkan.", { id: hasil.data.id });
-}
-
-export async function hapusProduk(id: string): Promise<ActionResult> {
-  const sesi = await requireRole("super_admin");
-  const supabase = await createClient();
-  const { data: produk, error: errorProduk } = await supabase.from("produk_toko").select("judul,status,gambar").eq("id", id).maybeSingle();
-  if (errorProduk) return gagal("Produk tidak dapat dimuat.");
-  if (!produk) return gagal("Produk tidak ditemukan.");
-  if (produk.status !== "available") return gagal(`“${produk.judul}” terkait transaksi, jadi tidak bisa dihapus.`);
-  const { error } = await supabase.from("produk_toko").delete().eq("id", id);
-  if (error) return gagal("Produk tidak dapat dihapus.");
-  await hapusPathPunyaku(supabase, "listing-photos", sesi.id, produk.gambar ?? []);
-  segarkan("/[locale]/home");
-  return sukses("Produk dihapus.");
-}
-
-export async function konfirmasiTransaksi(id: string): Promise<ActionResult> {
-  await requireRole("super_admin");
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("konfirmasi_transaksi", { p_id: id });
-  if (error) return gagal("Transaksi tidak dapat dikonfirmasi.");
-  segarkan("/[locale]/home");
-  return sukses("Transaksi dikonfirmasi.");
-}
-
-export async function simpanPengaturan(_sebelumnya: KeadaanForm, data: FormData): Promise<ActionResult> {
-  const sesi = await requireRole("super_admin");
-  const supabase = await createClient();
-  const whatsapp = teks(data, "whatsapp");
-  const qris = berkas(data.get("qris"));
-  const kolom: Record<string, string> = {};
-  const errorWhatsapp = galatWhatsapp(whatsapp);
-  if (errorWhatsapp) kolom.whatsapp = errorWhatsapp;
-  if (qris) {
-    const errorQris = galatBerkas(qris, ATURAN_GAMBAR);
-    if (errorQris) kolom.qris = errorQris;
-  }
-  if (Object.keys(kolom).length) return gagal("Periksa kolom yang ditandai.", kolom);
-  const { data: lama, error: errorLama } = await supabase.from("staf").select("qris_url").eq("id", sesi.id).maybeSingle();
-  if (errorLama) return gagal("Pengaturan toko tidak dapat dimuat.");
-  if (!lama) return gagal("Akun admin tidak ditemukan.");
-  const pathQris = qris ? await unggahBerkas(supabase, "listing-photos", sesi.id, qris) : null;
-  const { error } = await supabase
-    .from("staf")
-    .update({ nomor_whatsapp: whatsapp, ...(pathQris ? { qris_url: pathQris } : {}) })
-    .eq("id", sesi.id);
-  if (error) {
-    if (pathQris) await hapusPathPunyaku(supabase, "listing-photos", sesi.id, [pathQris]);
-    return gagal("Pengaturan toko tidak dapat disimpan.");
-  }
-  if (pathQris && lama.qris_url) {
-    await hapusPathPunyaku(supabase, "listing-photos", sesi.id, [lama.qris_url]);
-  }
-  segarkan();
-  return sukses("Pengaturan toko disimpan.");
 }
 
 export async function ubahPeranUser(id: string, peran: PeranPengguna): Promise<ActionResult> {
@@ -368,8 +294,62 @@ export async function hapusUser(id: string): Promise<ActionResult> {
   const { data: staf, error: errorStaf } = await admin.from("staf").select("id").eq("id", id).maybeSingle();
   if (errorStaf) return gagal("Status akun tidak dapat diperiksa.");
   if (staf) return gagal("Akun staf tidak dapat dihapus sebagai pengguna.");
-  const { error } = await admin.auth.admin.deleteUser(id);
-  if (error) return gagal("Akun tidak dapat dihapus.");
+
+  const [
+    { data: pengguna, error: errorPengguna },
+    { data: pengajuan, error: errorPengajuan },
+    { data: tutorial, error: errorTutorial },
+    { data: postingan, error: errorPost },
+  ] = await Promise.all([
+    admin.from("pengguna").select("pfp_url").eq("id", id).maybeSingle(),
+    admin.from("pengajuan_teknisi").select("url_bukti").eq("pengguna_id", id),
+    admin.from("tutorial").select("id").eq("penulis_id", id),
+    admin.from("postingan_forum").select("gambar").eq("penulis_id", id),
+  ]);
+  if (errorPengguna || errorPengajuan || errorTutorial || errorPost) {
+    return gagal("Berkas akun tidak dapat diperiksa.");
+  }
+  if (!pengguna) return gagal("Pengguna tidak ditemukan.");
+
+  const tutorialIds = (tutorial ?? []).map((item) => item.id);
+  const { data: langkah, error: errorLangkah } = tutorialIds.length
+    ? await admin.from("langkah_tutorial").select("url_gambar").in("tutorial_id", tutorialIds)
+    : { data: [], error: null };
+  if (errorLangkah) return gagal("Berkas tutorial tidak dapat diperiksa.");
+
+  const berkasAkun: Record<BucketSupabase, string[]> = {
+    "profile-photos": pengguna.pfp_url ? [pengguna.pfp_url] : [],
+    "technician-evidence": (pengajuan ?? []).map((item) => item.url_bukti),
+    "tutorial-media": (langkah ?? [])
+      .map((item) => item.url_gambar)
+      .filter((path): path is string => Boolean(path)),
+    "listing-photos": (postingan ?? []).flatMap((item) => item.gambar ?? []),
+  };
+  const berkasMilik = (bucket: BucketSupabase, paths: string[]) =>
+    paths.filter((path) => pathDariUrlPublik(bucket, path).startsWith(`${id}/`));
+  const berkasMilikAkun: Record<BucketSupabase, string[]> = {
+    "profile-photos": berkasMilik("profile-photos", berkasAkun["profile-photos"]),
+    "technician-evidence": berkasMilik("technician-evidence", berkasAkun["technician-evidence"]),
+    "tutorial-media": berkasMilik("tutorial-media", berkasAkun["tutorial-media"]),
+    "listing-photos": berkasMilik("listing-photos", berkasAkun["listing-photos"]),
+  };
+
+  const { error: errorHapusAkun } = await admin.auth.admin.deleteUser(id);
+  if (errorHapusAkun) return gagal("Akun tidak dapat dihapus.");
+
+  try {
+    const buckets: BucketSupabase[] = [
+      "profile-photos",
+      "technician-evidence",
+      "tutorial-media",
+      "listing-photos",
+    ];
+    await Promise.all(buckets.map((bucket) => hapusBerkasMilik(admin, bucket, id, berkasMilikAkun[bucket])));
+  } catch (error) {
+    console.error("Berkas akun gagal dibersihkan:", error);
+    segarkan();
+    return gagal("Akun dihapus, tetapi berkas media tidak dapat dibersihkan.");
+  }
   segarkan();
   return sukses("Akun dihapus.");
 }
@@ -422,16 +402,15 @@ export async function undangModerator(_sebelumnya: KeadaanForm, data: FormData):
 export async function cabutModerator(id: string): Promise<ActionResult> {
   await requireRole("super_admin");
   const supabase = await createClient();
-  const { data: staf, error: errorStaf } = await supabase
-    .from("staf")
-    .select("peran")
-    .eq("id", id)
-    .maybeSingle();
-  if (errorStaf) return gagal("Akun staf tidak dapat dimuat.");
-  if (!staf) return gagal("Moderator tidak ditemukan.");
-  if (staf.peran !== "moderator") return gagal("Hanya akun moderator yang bisa dicabut.");
-  const { error } = await supabase.from("staf").delete().eq("id", id);
+  const { data: hasil, error } = await supabase.rpc("cabut_moderator", { p_id: id });
   if (error) return gagal("Akun moderator tidak dapat dicabut.");
+  if (hasil === "undangan") {
+    const admin = createAdminClient();
+    const { error: errorHapusAuth } = await admin.auth.admin.deleteUser(id);
+    if (errorHapusAuth) return gagal("Akun undangan tidak dapat dihapus.");
+  } else if (hasil !== "promosi") {
+    return gagal("Akun moderator tidak ditemukan.");
+  }
   segarkan();
-  return sukses("Akun moderator dicabut.");
+  return sukses(hasil === "promosi" ? "Moderator dikembalikan menjadi anggota." : "Akun moderator undangan dihapus.");
 }

@@ -1,18 +1,21 @@
 import { cache } from "react";
 import { requireRole } from "@/lib/auth/session";
-import { LABEL_KATEGORI, LABEL_TRANSAKSI } from "@/lib/labels";
-import { hitungStatus, terapkanTabel, type KonfigTabel, type ParamTabel } from "@/lib/table-params";
-import { namaBerkas, urlBerkasPublik, urlBerkasSementara } from "@/lib/supabase/storage";
+import {
+  halamanEfektif,
+  hasilPaginasi,
+  type KonfigTabel,
+  type ParamTabel,
+} from "@/lib/table-params";
+import { urlBerkasPublik } from "@/lib/supabase/storage";
 import { createClient } from "@/lib/supabase/server";
 import { sekarangIso } from "@/lib/waktu";
 import type {
   Konsol,
+  Merek,
   ModelKonsol,
-  PengaturanToko,
   Pengguna,
-  ProdukToko,
   Staf,
-  Transaksi,
+  TipeKonsol,
 } from "@/types/domain";
 import type { ListHasil } from "./moderasi";
 
@@ -31,25 +34,6 @@ export const KONFIG_MODEL: KonfigTabel = {
   perHalaman: 6,
   urutBawaan: "tahun_rilis",
   arahBawaan: "asc",
-};
-
-export const KONFIG_PRODUK: KonfigTabel = {
-  kunciCari: ["judul"],
-  kunciAngka: ["harga"],
-  kunciStatus: "status",
-  kunciFilter: ["kategori", "kondisi"],
-  perHalaman: 8,
-  urutBawaan: "harga",
-  arahBawaan: "desc",
-};
-
-export const KONFIG_TRANSAKSI: KonfigTabel = {
-  kunciCari: ["judul_produk", "pembeli_username"],
-  kunciAngka: ["harga_saat_beli"],
-  kunciStatus: "status",
-  perHalaman: 8,
-  urutBawaan: "dibuat_pada",
-  arahBawaan: "desc",
 };
 
 export const KONFIG_USER: KonfigTabel = {
@@ -72,18 +56,6 @@ const clientAdmin = cache(async () => {
   return createClient();
 });
 
-function daftar<T extends object>(
-  semua: T[],
-  p: ParamTabel,
-  k: KonfigTabel,
-): ListHasil<T> {
-  return {
-    hasil: terapkanTabel(semua, p, k),
-    hitung: k.kunciStatus ? hitungStatus(semua, k.kunciStatus) : {},
-    totalSemua: semua.length,
-  };
-}
-
 async function semuaStafId(): Promise<Set<string>> {
   const supabase = await clientAdmin();
   const { data, error } = await supabase.from("staf").select("id");
@@ -91,21 +63,16 @@ async function semuaStafId(): Promise<Set<string>> {
   return new Set(data.map((staf) => staf.id));
 }
 
-async function semuaPengguna(): Promise<Pengguna[]> {
-  const supabase = await clientAdmin();
-  const [{ data: pengguna, error: errorPengguna }, stafId] = await Promise.all([
-    supabase.rpc("daftar_pengguna_staf"),
-    semuaStafId(),
-  ]);
-  if (errorPengguna) throw errorPengguna;
-  return (pengguna ?? [])
-    .filter((u) => !stafId.has(u.id))
-    .map((u) => ({
-      ...u,
-      pfp_url: urlBerkasPublik(supabase, "profile-photos", u.pfp_url),
-      jenis_kelamin: u.jenis_kelamin,
-      terakhir_aktif_pada: u.terakhir_aktif_pada,
-    }));
+function polaCari(q: string): string {
+  const aman = q.replace(/[\\%_]/g, "\\$&").replace(/"/g, '\\"');
+  return `"%${aman}%"`;
+}
+
+function tanpaStaf<T extends { not: (column: string, operator: string, value: string) => T }>(
+  query: T,
+  ids: Set<string>,
+): T {
+  return ids.size ? query.not("id", "in", `(${[...ids].join(",")})`) : query;
 }
 
 function modelDariBaris(row: {
@@ -139,27 +106,18 @@ export interface RangkumanAdmin {
   totalPengguna: number;
   totalKonsol: number;
   totalTutorial: number;
-  totalProduk: number;
-  transaksiMenunggu: number;
-  produkDipesan: number;
+  totalPostForum: number;
   grafik: {
     bulan: string[];
-    pendapatan: number[];
+    tutorialBaru: number[];
     penggunaBaru: number[];
-    kategori: { label: string; nilai: number }[];
-    status: { label: string; nilai: number }[];
+    forumBaru: number[];
+    peranPengguna: {
+      anggota: number;
+      teknisi: number;
+    };
   };
 }
-
-export const jumlahPerluKonfirmasi = cache(async (): Promise<number> => {
-  const supabase = await clientAdmin();
-  const { count, error } = await supabase
-    .from("transaksi")
-    .select("id", { count: "exact", head: true })
-    .eq("status", "payment_uploaded");
-  if (error) throw error;
-  return count ?? 0;
-});
 
 function bulanBerjalan(jumlah: number): { kunci: string; label: string }[] {
   const sekarang = new Date();
@@ -183,64 +141,62 @@ export async function rangkumanAdmin(): Promise<RangkumanAdmin> {
   const bulan = bulanBerjalan(12);
   const awal = `${bulan[0].kunci}-01T00:00:00.000Z`;
   const [
-    { count: totalPenggunaMentah, error: errorPengguna },
+    { count: totalAnggota, error: errorAnggota },
+    { count: totalTeknisi, error: errorTeknisi },
     { data: idsStaf, error: errorStaf },
     { count: totalKonsol, error: errorKonsol },
     { count: totalTutorial, error: errorTutorial },
-    { data: produk, error: errorProduk },
-    { data: transaksi, error: errorTransaksi },
+    { count: totalPostForum, error: errorPostForum },
+    { data: tutorialBaru, error: errorTutorialBaru },
     { data: penggunaBaru, error: errorPenggunaBaru },
+    { data: forumBaru, error: errorForumBaru },
   ] = await Promise.all([
-    supabase.from("pengguna").select("id", { count: "exact", head: true }),
+    supabase.from("pengguna").select("id", { count: "exact", head: true }).eq("peran", "anggota"),
+    supabase.from("pengguna").select("id", { count: "exact", head: true }).eq("peran", "teknisi"),
     supabase.from("staf").select("id"),
     supabase.from("konsol").select("id", { count: "exact", head: true }),
     supabase.from("tutorial").select("id", { count: "exact", head: true }),
-    supabase.from("produk_toko").select("kategori,status"),
-    supabase
-      .from("transaksi")
-      .select("status,harga_saat_beli,dibuat_pada")
-      .gte("dibuat_pada", awal),
+    supabase.from("postingan_forum").select("id", { count: "exact", head: true }),
+    supabase.from("tutorial").select("dibuat_pada").gte("dibuat_pada", awal),
     supabase.from("pengguna").select("dibuat_pada").gte("dibuat_pada", awal),
+    supabase.from("postingan_forum").select("dibuat_pada").gte("dibuat_pada", awal),
   ]);
-  if (errorPengguna) throw errorPengguna;
+  if (errorAnggota) throw errorAnggota;
+  if (errorTeknisi) throw errorTeknisi;
   if (errorStaf) throw errorStaf;
   if (errorKonsol) throw errorKonsol;
   if (errorTutorial) throw errorTutorial;
-  if (errorProduk) throw errorProduk;
-  if (errorTransaksi) throw errorTransaksi;
+  if (errorPostForum) throw errorPostForum;
+  if (errorTutorialBaru) throw errorTutorialBaru;
   if (errorPenggunaBaru) throw errorPenggunaBaru;
+  if (errorForumBaru) throw errorForumBaru;
 
-  const staffIds = (idsStaf ?? []).map((staf) => staf.id);
-  let penggunaStaf = 0;
-  if (staffIds.length) {
-    const { count, error } = await supabase
+  const staffIds = new Set((idsStaf ?? []).map((staf) => staf.id));
+  let anggotaStaf = 0;
+  let teknisiStaf = 0;
+  if (staffIds.size) {
+    const { data: penggunaStaf, error } = await supabase
       .from("pengguna")
-      .select("id", { count: "exact", head: true })
-      .in("id", staffIds);
+      .select("peran")
+      .in("id", [...staffIds]);
     if (error) throw error;
-    penggunaStaf = count ?? 0;
+    for (const row of penggunaStaf ?? []) {
+      if (row.peran === "anggota") anggotaStaf += 1;
+      if (row.peran === "teknisi") teknisiStaf += 1;
+    }
   }
+  const peranPengguna = {
+    anggota: Math.max(0, (totalAnggota ?? 0) - anggotaStaf),
+    teknisi: Math.max(0, (totalTeknisi ?? 0) - teknisiStaf),
+  };
 
-  const transaksiStatus = await Promise.all(
-    (["pending", "payment_uploaded", "completed"] as const).map(async (status) => {
-      const { count, error } = await supabase
-        .from("transaksi")
-        .select("id", { count: "exact", head: true })
-        .eq("status", status);
-      if (error) throw error;
-      return { status, count: count ?? 0 };
-    }),
-  );
-  const penjualanSebelumnya = new Map(bulan.map((b) => [b.kunci, 0]));
+  const tutorialPerBulan = new Map(bulan.map((b) => [b.kunci, 0]));
   const penggunaSebelumnya = new Map(bulan.map((b) => [b.kunci, 0]));
-  for (const row of transaksi ?? []) {
-    if (row.status !== "completed") continue;
+  const forumPerBulan = new Map(bulan.map((b) => [b.kunci, 0]));
+  for (const row of tutorialBaru ?? []) {
     const kunci = row.dibuat_pada.slice(0, 7);
-    if (penjualanSebelumnya.has(kunci)) {
-      penjualanSebelumnya.set(
-        kunci,
-        (penjualanSebelumnya.get(kunci) ?? 0) + Number(row.harga_saat_beli),
-      );
+    if (tutorialPerBulan.has(kunci)) {
+      tutorialPerBulan.set(kunci, (tutorialPerBulan.get(kunci) ?? 0) + 1);
     }
   }
   for (const row of penggunaBaru ?? []) {
@@ -249,67 +205,93 @@ export async function rangkumanAdmin(): Promise<RangkumanAdmin> {
       penggunaSebelumnya.set(kunci, (penggunaSebelumnya.get(kunci) ?? 0) + 1);
     }
   }
-
-  const jumlahProduk = (status: string) =>
-    (produk ?? []).filter((row) => row.status === status).length;
-  const kategoriProduk = (["komponen", "aksesoris", "konsol"] as const).map((kategori) => ({
-    label: LABEL_KATEGORI[kategori],
-    nilai: (produk ?? []).filter((row) => row.kategori === kategori).length,
-  }));
+  for (const row of forumBaru ?? []) {
+    const kunci = row.dibuat_pada.slice(0, 7);
+    if (forumPerBulan.has(kunci)) {
+      forumPerBulan.set(kunci, (forumPerBulan.get(kunci) ?? 0) + 1);
+    }
+  }
 
   return {
     tanggalIso: sekarangIso(),
-    totalPengguna: Math.max(0, (totalPenggunaMentah ?? 0) - penggunaStaf),
+    totalPengguna: peranPengguna.anggota + peranPengguna.teknisi,
     totalKonsol: totalKonsol ?? 0,
     totalTutorial: totalTutorial ?? 0,
-    totalProduk: produk?.length ?? 0,
-    transaksiMenunggu:
-      transaksiStatus.find((item) => item.status === "payment_uploaded")?.count ?? 0,
-    produkDipesan: jumlahProduk("pending"),
+    totalPostForum: totalPostForum ?? 0,
     grafik: {
       bulan: bulan.map((item) => item.label),
-      pendapatan: bulan.map((item) => penjualanSebelumnya.get(item.kunci) ?? 0),
+      tutorialBaru: bulan.map((item) => tutorialPerBulan.get(item.kunci) ?? 0),
       penggunaBaru: bulan.map((item) => penggunaSebelumnya.get(item.kunci) ?? 0),
-      kategori: kategoriProduk,
-      status: transaksiStatus.map((item) => ({
-        label: LABEL_TRANSAKSI[item.status].teks,
-        nilai: item.count,
-      })),
+      forumBaru: bulan.map((item) => forumPerBulan.get(item.kunci) ?? 0),
+      peranPengguna,
     },
   };
 }
 
 export async function daftarKonsol(p: ParamTabel): Promise<ListHasil<Konsol>> {
   const supabase = await clientAdmin();
-  const [
-    { data: konsol, error: errorKonsol },
-    { data: model, error: errorModel },
-    { data: tutorial, error: errorTutorial },
-  ] =
-    await Promise.all([
-      supabase.from("konsol").select("*").order("tahun_rilis", { ascending: false }),
-      supabase.from("model_konsol").select("id,konsol_id"),
-      supabase.from("tutorial").select("id,konsol_id"),
-    ]);
-  if (errorKonsol) throw errorKonsol;
-  if (errorModel) throw errorModel;
-  if (errorTutorial) throw errorTutorial;
-  const jumlahModel = new Map<string, number>();
-  const jumlahTutorial = new Map<string, number>();
-  for (const row of model ?? []) {
-    jumlahModel.set(row.konsol_id, (jumlahModel.get(row.konsol_id) ?? 0) + 1);
-  }
-  for (const row of tutorial ?? []) {
-    jumlahTutorial.set(row.konsol_id, (jumlahTutorial.get(row.konsol_id) ?? 0) + 1);
-  }
-  const hasil = (konsol ?? []).map((row) => ({
-    ...row,
-    deskripsi: row.deskripsi ?? "",
-    jumlah_model: jumlahModel.get(row.id) ?? 0,
-    jumlah_tutorial: jumlahTutorial.get(row.id) ?? 0,
-    url_gambar_kartu: urlBerkasPublik(supabase, "listing-photos", row.url_gambar_kartu),
-  }));
-  return daftar(hasil, p, KONFIG_KONSOL);
+  const merekValid = (value: string): value is Merek =>
+    value === "Nintendo" || value === "Playstation" || value === "Xbox";
+  const tipeValid = (value: string): value is TipeKonsol =>
+    value === "home_console" || value === "hybrid_console" || value === "handheld_console";
+  const kolomUrut: Record<string, "nama" | "merek" | "tipe" | "tahun_rilis" | "jumlah_model"> = {
+    nama: "nama",
+    merek: "merek",
+    tipe: "tipe",
+    tahun_rilis: "tahun_rilis",
+    jumlah_model: "jumlah_model",
+  };
+  const kolom = kolomUrut[p.urut ?? ""] ?? "tahun_rilis";
+  const queryHalaman = (halaman: number) => {
+    let query = supabase.from("konsol_dengan_jumlah").select("*", { count: "exact" });
+    if (p.filter.merek && merekValid(p.filter.merek)) {
+      query = query.eq("merek", p.filter.merek);
+    } else if (p.filter.merek) {
+      query = query.eq("id", "00000000-0000-0000-0000-000000000000");
+    }
+    if (p.filter.tipe && tipeValid(p.filter.tipe)) {
+      query = query.eq("tipe", p.filter.tipe);
+    } else if (p.filter.tipe) {
+      query = query.eq("id", "00000000-0000-0000-0000-000000000000");
+    }
+    if (p.q) {
+      const merekCocok = (["Nintendo", "Playstation", "Xbox"] as const).filter((value) =>
+        value.toLowerCase().includes(p.q.toLowerCase()),
+      );
+      query = query.or(
+        `nama.ilike.${polaCari(p.q)}${merekCocok.length ? `,merek.in.(${merekCocok.join(",")})` : ""}`,
+      );
+    }
+    const batas = KONFIG_KONSOL.perHalaman ?? 8;
+    return query
+      .order(kolom, { ascending: p.arah === "asc" })
+      .range((halaman - 1) * batas, halaman * batas - 1);
+  };
+  const [{ data, error, count }, { count: totalSemua, error: errorTotal }] = await Promise.all([
+    queryHalaman(p.hal),
+    supabase.from("konsol").select("id", { count: "exact", head: true }),
+  ]);
+  if (error) throw error;
+  if (errorTotal) throw errorTotal;
+  const total = count ?? 0;
+  const halaman = halamanEfektif(total, p, KONFIG_KONSOL);
+  const { data: baris, error: errorHalaman } =
+    halaman === p.hal || total === 0 ? { data, error: null } : await queryHalaman(halaman);
+  if (errorHalaman) throw errorHalaman;
+  return {
+    hasil: hasilPaginasi(
+      (baris ?? []).map((row) => ({
+        ...row,
+        deskripsi: row.deskripsi ?? "",
+        url_gambar_kartu: urlBerkasPublik(supabase, "listing-photos", row.url_gambar_kartu),
+      })),
+      total,
+      p,
+      KONFIG_KONSOL,
+    ),
+    hitung: {},
+    totalSemua: totalSemua ?? 0,
+  };
 }
 
 export async function detailKonsol(id: string): Promise<Konsol | null> {
@@ -330,6 +312,7 @@ export async function detailKonsol(id: string): Promise<Konsol | null> {
         jumlah_model: jumlahModel ?? 0,
         jumlah_tutorial: jumlahTutorial ?? 0,
         url_gambar_kartu: urlBerkasPublik(supabase, "listing-photos", row.url_gambar_kartu),
+        url_gambar_banner: urlBerkasPublik(supabase, "listing-photos", row.url_gambar_banner),
       }
     : null;
 }
@@ -339,13 +322,50 @@ export async function daftarModel(
   p: ParamTabel,
 ): Promise<ListHasil<ModelKonsol>> {
   const supabase = await clientAdmin();
-  const { data, error } = await supabase
-    .from("model_konsol")
-    .select("*")
-    .eq("konsol_id", konsolId)
-    .order("tahun_rilis", { ascending: true });
+  const kolomUrut: Record<string, "nama" | "kode_model" | "tahun_rilis"> = {
+    nama: "nama",
+    kode: "kode_model",
+    tahun_rilis: "tahun_rilis",
+  };
+  const kolom = kolomUrut[p.urut ?? ""] ?? "tahun_rilis";
+  const queryHalaman = (halaman: number) => {
+    let query = supabase
+      .from("model_konsol")
+      .select("*", { count: "exact" })
+      .eq("konsol_id", konsolId);
+    if (p.q) {
+      const pola = polaCari(p.q);
+      query = query.or(`nama.ilike.${pola},kode_model.ilike.${pola}`);
+    }
+    const batas = KONFIG_MODEL.perHalaman ?? 6;
+    return query
+      .order(kolom, { ascending: p.arah === "asc" })
+      .range((halaman - 1) * batas, halaman * batas - 1);
+  };
+  const [{ data, error, count }, { count: totalSemua, error: errorTotal }] = await Promise.all([
+    queryHalaman(p.hal),
+    supabase
+      .from("model_konsol")
+      .select("id", { count: "exact", head: true })
+      .eq("konsol_id", konsolId),
+  ]);
   if (error) throw error;
-  return daftar((data ?? []).map(modelDariBaris), p, KONFIG_MODEL);
+  if (errorTotal) throw errorTotal;
+  const total = count ?? 0;
+  const halaman = halamanEfektif(total, p, KONFIG_MODEL);
+  const { data: baris, error: errorHalaman } =
+    halaman === p.hal || total === 0 ? { data, error: null } : await queryHalaman(halaman);
+  if (errorHalaman) throw errorHalaman;
+  return {
+    hasil: hasilPaginasi(
+      (baris ?? []).map((row) => modelDariBaris(row)),
+      total,
+      p,
+      KONFIG_MODEL,
+    ),
+    hitung: {},
+    totalSemua: totalSemua ?? 0,
+  };
 }
 
 export async function detailModel(id: string): Promise<ModelKonsol | null> {
@@ -360,140 +380,146 @@ export async function detailModel(id: string): Promise<ModelKonsol | null> {
   };
 }
 
-function produkDariBaris(row: {
-  id: string;
-  judul: string;
-  deskripsi: string;
-  kategori: ProdukToko["kategori"];
-  kondisi: ProdukToko["kondisi"];
-  lokasi: string;
-  harga: number;
-  gambar: string[];
-  status: ProdukToko["status"];
-  dibuat_pada: string;
-}): ProdukToko {
-  return { ...row, harga: Number(row.harga), gambar: row.gambar ?? [] };
-}
-
-export async function daftarProduk(p: ParamTabel): Promise<ListHasil<ProdukToko>> {
-  const supabase = await clientAdmin();
-  const { data, error } = await supabase.from("produk_toko").select("*");
-  if (error) throw error;
-  return daftar(
-    (data ?? []).map((row) => ({
-      ...produkDariBaris(row),
-      gambar: (row.gambar ?? []).map(
-        (path) => urlBerkasPublik(supabase, "listing-photos", path) ?? path,
-      ),
-    })),
-    p,
-    KONFIG_PRODUK,
-  );
-}
-
-export async function detailProduk(id: string): Promise<ProdukToko | null> {
-  const supabase = await clientAdmin();
-  const { data, error } = await supabase.from("produk_toko").select("*").eq("id", id).maybeSingle();
-  if (error) throw error;
-  return data
-    ? {
-        ...produkDariBaris(data),
-        gambar: (data.gambar ?? []).map(
-          (path) => urlBerkasPublik(supabase, "listing-photos", path) ?? path,
-        ),
-      }
-    : null;
-}
-
-async function semuaTransaksi(): Promise<Transaksi[]> {
-  const supabase = await clientAdmin();
-  const { data, error } = await supabase
-    .from("transaksi")
-    .select("id,produk_id,pembeli_id,harga_saat_beli,status,url_bukti_bayar,dibuat_pada,selesai_pada");
-  if (error) throw error;
-  const rows = data ?? [];
-  const produkIds = [...new Set(rows.map((row) => row.produk_id))];
-  const pembeliIds = [...new Set(rows.map((row) => row.pembeli_id).filter((id): id is string => Boolean(id)))];
-  const [{ data: produk, error: errorProduk }, { data: pengguna, error: errorPengguna }] =
-    await Promise.all([
-      produkIds.length
-        ? supabase.from("produk_toko").select("id,judul").in("id", produkIds)
-        : Promise.resolve({ data: [], error: null }),
-      pembeliIds.length
-        ? supabase.from("pengguna").select("id,username").in("id", pembeliIds)
-        : Promise.resolve({ data: [], error: null }),
-    ]);
-  if (errorProduk) throw errorProduk;
-  if (errorPengguna) throw errorPengguna;
-  const judulProduk = new Map((produk ?? []).map((item) => [item.id, item.judul]));
-  const usernamePembeli = new Map((pengguna ?? []).map((item) => [item.id, item.username]));
-  return rows.map((row) => ({
-    ...row,
-    judul_produk: judulProduk.get(row.produk_id) ?? "Produk dihapus",
-    pembeli_username: row.pembeli_id ? usernamePembeli.get(row.pembeli_id) ?? null : null,
-    harga_saat_beli: Number(row.harga_saat_beli),
-    url_bukti_bayar: namaBerkas(row.url_bukti_bayar),
-  }));
-}
-
-export async function daftarTransaksi(p: ParamTabel): Promise<ListHasil<Transaksi>> {
-  return daftar(await semuaTransaksi(), p, KONFIG_TRANSAKSI);
-}
-
-export async function detailTransaksi(id: string): Promise<Transaksi | null> {
-  const supabase = await clientAdmin();
-  const transaksi = (await semuaTransaksi()).find((row) => row.id === id);
-  if (!transaksi) return null;
-  const { data, error } = await supabase
-    .from("transaksi")
-    .select("url_bukti_bayar")
-    .eq("id", id)
-    .maybeSingle();
-  if (error) throw error;
-  return {
-    ...transaksi,
-    url_bukti_bayar: data?.url_bukti_bayar
-      ? await urlBerkasSementara(supabase, "payment-proofs", data.url_bukti_bayar)
-      : null,
-  };
-}
-
-export async function pengaturanToko(): Promise<PengaturanToko> {
-  const supabase = await clientAdmin();
-  const { data, error } = await supabase.rpc("kontak_toko");
-  if (error) throw error;
-  const setting = data[0];
-  return {
-    nomor_whatsapp: setting?.nomor_whatsapp ?? "",
-    nama_qris: namaBerkas(setting?.qris_url ?? null),
-  };
-}
-
 export async function daftarUser(p: ParamTabel): Promise<ListHasil<Pengguna>> {
-  return daftar(await semuaPengguna(), p, KONFIG_USER);
+  const supabase = await clientAdmin();
+  const stafId = await semuaStafId();
+  const peranValid = !p.filter.peran || p.filter.peran === "anggota" || p.filter.peran === "teknisi";
+  const kolomUrut: Record<string, "username" | "email" | "peran" | "dibuat_pada" | "terakhir_aktif_pada"> = {
+    username: "username",
+    email: "email",
+    peran: "peran",
+    dibuat_pada: "dibuat_pada",
+    terakhir_aktif_pada: "terakhir_aktif_pada",
+  };
+  const kolom = kolomUrut[p.urut ?? ""] ?? "dibuat_pada";
+  const status = (peran: "anggota" | "teknisi") =>
+    tanpaStaf(
+      supabase.from("pengguna").select("id", { count: "exact", head: true }).eq("peran", peran),
+      stafId,
+    );
+  const queryHalaman = (halaman: number) => {
+    let query = tanpaStaf(supabase.from("pengguna").select("*", { count: "exact" }), stafId);
+    if (p.filter.peran === "anggota" || p.filter.peran === "teknisi") {
+      query = query.eq("peran", p.filter.peran);
+    } else if (p.filter.peran) {
+      query = query.eq("id", "00000000-0000-0000-0000-000000000000");
+    }
+    if (p.q) {
+      const pola = polaCari(p.q);
+      query = query.or(`username.ilike.${pola},email.ilike.${pola}`);
+    }
+    const batas = KONFIG_USER.perHalaman ?? 8;
+    return query
+      .order(kolom, { ascending: p.arah === "asc" })
+      .range((halaman - 1) * batas, halaman * batas - 1);
+  };
+
+  const [
+    { data, error, count },
+    { count: totalSemua, error: errorTotal },
+    { count: jumlahAnggota, error: errorAnggota },
+    { count: jumlahTeknisi, error: errorTeknisi },
+  ] = await Promise.all([
+    queryHalaman(p.hal),
+    tanpaStaf(supabase.from("pengguna").select("id", { count: "exact", head: true }), stafId),
+    status("anggota"),
+    status("teknisi"),
+  ]);
+  if (error) throw error;
+  if (errorTotal) throw errorTotal;
+  if (errorAnggota) throw errorAnggota;
+  if (errorTeknisi) throw errorTeknisi;
+
+  const total = peranValid ? count ?? 0 : 0;
+  const halaman = halamanEfektif(total, p, KONFIG_USER);
+  const { data: baris, error: errorHalaman } =
+    halaman === p.hal || total === 0 ? { data, error: null } : await queryHalaman(halaman);
+  if (errorHalaman) throw errorHalaman;
+
+  return {
+    hasil: hasilPaginasi(
+      (baris ?? []).map((u) => ({
+        ...u,
+        pfp_url: urlBerkasPublik(supabase, "profile-photos", u.pfp_url),
+        jenis_kelamin: u.jenis_kelamin,
+        terakhir_aktif_pada: u.terakhir_aktif_pada,
+      })),
+      total,
+      p,
+      KONFIG_USER,
+    ),
+    hitung: { anggota: jumlahAnggota ?? 0, teknisi: jumlahTeknisi ?? 0 },
+    totalSemua: totalSemua ?? 0,
+  };
 }
 
 export async function detailUser(id: string): Promise<Pengguna | null> {
-  const stafId = await semuaStafId();
-  if (stafId.has(id)) return null;
-  return (await semuaPengguna()).find((pengguna) => pengguna.id === id) ?? null;
+  const supabase = await clientAdmin();
+  const [{ data: staf, error: errorStaf }, { data, error }] = await Promise.all([
+    supabase.from("staf").select("id").eq("id", id).maybeSingle(),
+    supabase.from("pengguna").select("*").eq("id", id).maybeSingle(),
+  ]);
+  if (errorStaf) throw errorStaf;
+  if (error) throw error;
+  if (staf || !data) return null;
+  return {
+    ...data,
+    pfp_url: urlBerkasPublik(supabase, "profile-photos", data.pfp_url),
+    jenis_kelamin: data.jenis_kelamin,
+    terakhir_aktif_pada: data.terakhir_aktif_pada,
+  };
 }
 
 export async function daftarStaf(p: ParamTabel): Promise<ListHasil<Staf>> {
   const supabase = await clientAdmin();
-  const [{ data: staf, error }, { data: pengguna, error: errorPengguna }] = await Promise.all([
-    supabase.from("staf").select("*"),
-    supabase.from("pengguna").select("id"),
+  const queryHalaman = (halaman: number) => {
+    let query = supabase.from("staf").select("*", { count: "exact" });
+    if (p.q) {
+      const pola = polaCari(p.q);
+      query = query.or(`username.ilike.${pola},email.ilike.${pola}`);
+    }
+    const kolomUrut: Record<string, "username" | "email" | "dibuat_pada"> = {
+      username: "username",
+      email: "email",
+      dibuat_pada: "dibuat_pada",
+    };
+    const kolom = kolomUrut[p.urut ?? ""] ?? "username";
+    const batas = KONFIG_STAF.perHalaman ?? 8;
+    return query
+      .order(kolom, { ascending: p.arah === "asc" })
+      .range((halaman - 1) * batas, halaman * batas - 1);
+  };
+  const [{ data, error, count }, { count: totalSemua, error: errorTotal }] = await Promise.all([
+    queryHalaman(p.hal),
+    supabase.from("staf").select("id", { count: "exact", head: true }),
   ]);
   if (error) throw error;
+  if (errorTotal) throw errorTotal;
+
+  const total = count ?? 0;
+  const halaman = halamanEfektif(total, p, KONFIG_STAF);
+  const { data: baris, error: errorHalaman } =
+    halaman === p.hal || total === 0 ? { data, error: null } : await queryHalaman(halaman);
+  if (errorHalaman) throw errorHalaman;
+
+  const ids = (baris ?? []).map((row) => row.id);
+  const { data: pengguna, error: errorPengguna } = ids.length
+    ? await supabase.from("pengguna").select("id").in("id", ids)
+    : { data: [], error: null };
   if (errorPengguna) throw errorPengguna;
   const penggunaId = new Set((pengguna ?? []).map((row) => row.id));
-  const hasil = (staf ?? []).map((row) => ({
-    ...row,
-    pfp_url: urlBerkasPublik(supabase, "profile-photos", row.pfp_url),
-    asal: penggunaId.has(row.id) ? "promosi" as const : "undangan" as const,
-    nomor_whatsapp: row.nomor_whatsapp ?? null,
-    qris_url: row.qris_url ?? null,
-  }));
-  return daftar(hasil, p, KONFIG_STAF);
+  return {
+    hasil: hasilPaginasi(
+      (baris ?? []).map((row) => ({
+        ...row,
+        pfp_url: urlBerkasPublik(supabase, "profile-photos", row.pfp_url),
+        asal: penggunaId.has(row.id) ? "promosi" as const : "undangan" as const,
+      })),
+      total,
+      p,
+      KONFIG_STAF,
+    ),
+    hitung: {},
+    totalSemua: totalSemua ?? 0,
+  };
 }
