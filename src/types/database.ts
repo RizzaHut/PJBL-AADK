@@ -226,6 +226,7 @@ export type Database = {
         Row: {
           deskripsi: string
           id: string
+          judul: string
           nomor_langkah: number
           tutorial_id: string
           url_gambar: string | null | null
@@ -233,6 +234,7 @@ export type Database = {
         Insert: {
           deskripsi: string
           id?: string
+          judul?: string
           nomor_langkah: number
           tutorial_id: string
           url_gambar?: string | null | null
@@ -240,6 +242,7 @@ export type Database = {
         Update: {
           deskripsi?: string
           id?: string
+          judul?: string
           nomor_langkah?: number
           tutorial_id?: string
           url_gambar?: string | null | null
@@ -747,6 +750,32 @@ export type Database = {
       }
     }
     Functions: {
+      daftar_postingan_forum: {
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_post_ids?: string[] | null
+          p_q?: string | null
+          p_topik?: string | null
+          p_urut?: string
+        }
+        Returns: {
+          dibuat_pada: string
+          disukai_oleh_saya: boolean
+          gambar: string[]
+          id: string
+          isi: string
+          jumlah_komentar: number
+          jumlah_pembaca: number
+          jumlah_suka: number
+          judul: string
+          penulis_foto: string | null
+          penulis_id: string
+          penulis_nama: string
+          topik: Database["public"]["Enums"]["tag_topik"]
+          total_count: number
+        }[]
+      }
       adalah_staf: { Args: never; Returns: boolean }
       ajukan_teknisi: {
         Args: { p_jenis_bukti: string; p_url_bukti: string }

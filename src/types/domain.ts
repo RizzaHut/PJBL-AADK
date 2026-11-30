@@ -239,6 +239,7 @@ export type KeadaanPengajuan = "teknisi" | "baru" | "menunggu" | "tunggu" | "bis
 export type WaktuPengerjaan = "15_menit" | "30_menit" | "1_jam" | "2_jam" | "lebih_2_jam";
 
 export interface LangkahTutorial {
+  judul: string;
   teks: string;
   /** Nama berkas foto langkah; kosong bila tanpa foto. */
   foto: string;

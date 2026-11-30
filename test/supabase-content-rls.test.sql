@@ -120,6 +120,9 @@ begin
     );
 
   update public.pengguna set peran = 'teknisi' where id = v_technician;
+  update public.pengguna
+  set pfp_url = v_member_b::text || '/avatar.png'
+  where id = v_member_b;
 
   insert into public.tutorial (
     id, konsol_id, penulis_id, judul, tingkat_kesulitan, estimasi_waktu, item
@@ -129,8 +132,8 @@ begin
     'dbtest other tutorial', 'mudah', '15_menit', array['fixture']
   );
 
-  insert into public.langkah_tutorial (id, tutorial_id, nomor_langkah, deskripsi)
-  values (v_other_step, v_other_tutorial, 1, 'fixture step');
+  insert into public.langkah_tutorial (id, tutorial_id, nomor_langkah, judul, deskripsi)
+  values (v_other_step, v_other_tutorial, 1, 'Fixture title', 'fixture step');
 
   insert into public.postingan_forum (id, penulis_id, judul, isi, topik)
   values (
@@ -168,6 +171,7 @@ from content_test_context;
 do $$
 declare
   v_affected integer;
+  v_stats record;
   v_other_post uuid;
   v_member_a uuid;
   v_member_b uuid;
@@ -187,6 +191,17 @@ begin
     raise exception 'Public content read failed for authenticated member';
   end if;
   insert into content_test_results values ('member_reads_public_content', true);
+
+  if not exists (
+    select 1
+    from public.komentar_forum as comment
+    join public.pengguna as author on author.id = comment.penulis_id
+    where comment.id = (select other_comment_id from content_test_context)
+      and author.pfp_url = v_member_b::text || '/avatar.png'
+  ) then
+    raise exception 'Comment author profile photo was not readable';
+  end if;
+  insert into content_test_results values ('forum_comment_author_avatar_is_readable', true);
 
   insert into public.komentar_forum (id, penulis_id, postingan_id, isi)
   values (v_comment_id, v_member_a, v_other_post, 'member comment');
@@ -256,8 +271,75 @@ begin
       insert into content_test_results values ('tutorial_read_is_unique', true);
   end;
 
+  select stats.*
+  into v_stats
+  from content_test_context as context
+  cross join lateral public.daftar_postingan_forum(
+    array[context.other_post_id], null, null, 'latest', 1, 0
+  ) as stats;
+  if not found then
+    raise exception 'Authenticated forum statistics query returned no row';
+  end if;
+  if v_stats.jumlah_suka <> 1
+    or v_stats.jumlah_komentar <> 2
+    or v_stats.jumlah_pembaca <> 1
+    or not v_stats.disukai_oleh_saya
+    or v_stats.penulis_foto is distinct from v_member_b::text || '/avatar.png'
+    or v_stats.total_count <> 1 then
+    raise exception 'Authenticated forum statistics query returned incorrect values: likes %, comments %, readers %, liked %, avatar %, total %',
+      v_stats.jumlah_suka, v_stats.jumlah_komentar, v_stats.jumlah_pembaca,
+      v_stats.disukai_oleh_saya, v_stats.penulis_foto, v_stats.total_count;
+  end if;
+  insert into content_test_results values ('forum_stats_include_private_read_counts', true);
+
   insert into public.komentar_forum (id, penulis_id, postingan_id, isi)
   values (v_own_comment_id, v_member_a, v_own_post, 'comment for own post');
+
+  begin
+    insert into public.postingan_forum (penulis_id, judul, isi, topik)
+    select v_member_a, 'dbtest too long', repeat('x', 5001),
+           (select enumlabel::public.tag_topik from pg_enum
+            where enumtypid = 'public.tag_topik'::regtype order by enumsortorder limit 1);
+    raise exception 'Forum accepted a post over the content limit';
+  exception
+    when check_violation then
+      insert into content_test_results values ('forum_rejects_overlong_post', true);
+  end;
+
+  begin
+    insert into public.komentar_forum (penulis_id, postingan_id, isi)
+    values (v_member_a, v_own_post, repeat('x', 1001));
+    raise exception 'Forum accepted an overlong comment';
+  exception
+    when check_violation then
+      insert into content_test_results values ('forum_rejects_overlong_comment', true);
+  end;
+end;
+$$;
+
+reset role;
+
+select set_config('request.jwt.claim.sub', '', true);
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
+set local role anon;
+
+do $$
+declare
+  v_stats record;
+begin
+  select stats.*
+  into v_stats
+  from content_test_context as context
+  cross join lateral public.daftar_postingan_forum(
+    array[context.other_post_id], null, null, 'latest', 1, 0
+  ) as stats;
+  if not found then
+    raise exception 'Anonymous forum statistics query returned no row';
+  end if;
+  if v_stats.jumlah_pembaca <> 1 or v_stats.disukai_oleh_saya then
+    raise exception 'Anonymous forum statistics query exposed incorrect state';
+  end if;
+  insert into content_test_results values ('anonymous_forum_stats_are_aggregate_only', true);
 end;
 $$;
 
@@ -278,6 +360,7 @@ declare
   v_other_tutorial uuid;
   v_tutorial uuid;
   v_affected integer;
+  v_member_b uuid;
 begin
   select console_id, technician_id, other_tutorial_id
   into v_console, v_technician, v_other_tutorial
@@ -292,6 +375,7 @@ begin
     array['fixture tool'],
     null,
     jsonb_build_array(jsonb_build_object(
+      'judul', 'Prepare console',
       'deskripsi', 'first step',
       'url_gambar', v_technician::text || '/step-one.png'
     ))
@@ -301,7 +385,11 @@ begin
   if not exists (
     select 1 from public.langkah_tutorial
     where tutorial_id = v_tutorial and nomor_langkah = 1
+      and judul = 'Prepare console'
       and url_gambar = v_technician::text || '/step-one.png'
+  ) or not exists (
+    select 1 from public.tutorial
+    where id = v_tutorial and penulis_id = v_technician
   ) then
     raise exception 'Technician tutorial creation failed';
   end if;
@@ -315,8 +403,13 @@ begin
     array['fixture tool', 'second tool'],
     'fixture warning',
     jsonb_build_array(
-      jsonb_build_object('deskripsi', 'updated first step', 'url_gambar', null),
       jsonb_build_object(
+        'judul', 'Remove cover',
+        'deskripsi', 'updated first step',
+        'url_gambar', null
+      ),
+      jsonb_build_object(
+        'judul', 'Replace component',
         'deskripsi', 'updated second step',
         'url_gambar', v_technician::text || '/step-two.png'
       )
@@ -332,6 +425,7 @@ begin
       or not exists (
         select 1 from public.langkah_tutorial
         where tutorial_id = v_tutorial and nomor_langkah = 2
+          and judul = 'Replace component'
           and url_gambar = v_technician::text || '/step-two.png'
       )) then
     raise exception 'Technician tutorial update and step replacement failed';
@@ -343,6 +437,7 @@ begin
       null, v_console, 'invalid image path', 'mudah', '15_menit',
       array['fixture tool'], null,
       jsonb_build_array(jsonb_build_object(
+        'judul', 'Invalid path',
         'deskripsi', 'invalid path',
         'url_gambar', 'another-user/step.png'
       ))
@@ -355,9 +450,70 @@ begin
 
   begin
     perform public.simpan_tutorial(
+      null, v_console, 'invalid steps value', 'mudah', '15_menit',
+      array['fixture tool'], null, '{"step":"not an array"}'::jsonb
+    );
+    raise exception 'Tutorial accepted steps that were not an array';
+  exception
+    when sqlstate '22023' then
+      insert into content_test_results values ('tutorial_rejects_non_array_steps', true);
+  end;
+
+  begin
+    perform public.simpan_tutorial(
+      null, v_console, 'missing step title', 'mudah', '15_menit',
+      array['fixture tool'], null,
+      jsonb_build_array(jsonb_build_object(
+        'judul', ' ',
+        'deskripsi', 'step without title',
+        'url_gambar', null
+      ))
+    );
+    raise exception 'Tutorial accepted a blank step title';
+  exception
+    when sqlstate '22023' then
+      insert into content_test_results values ('tutorial_requires_step_title', true);
+  end;
+
+  begin
+    perform public.simpan_tutorial(
+      null, v_console, 'long step title', 'mudah', '15_menit',
+      array['fixture tool'], null,
+      jsonb_build_array(jsonb_build_object(
+        'judul', repeat('x', 121),
+        'deskripsi', 'step',
+        'url_gambar', null
+      ))
+    );
+    raise exception 'Tutorial accepted an overlong step title';
+  exception
+    when sqlstate '22023' then
+      insert into content_test_results values ('tutorial_rejects_overlong_step_title', true);
+  end;
+
+  select member_b_id into v_member_b from content_test_context;
+  begin
+    insert into public.tutorial (
+      konsol_id, penulis_id, judul, tingkat_kesulitan, estimasi_waktu, item
+    )
+    values (
+      v_console, v_member_b, 'technician author spoof', 'mudah', '15_menit', array['fixture tool']
+    );
+    raise exception 'Technician inserted a tutorial for another author';
+  exception
+    when insufficient_privilege then
+      insert into content_test_results values ('technician_cannot_impersonate_tutorial_author', true);
+  end;
+
+  begin
+    perform public.simpan_tutorial(
       v_other_tutorial, v_console, 'unauthorized update', 'mudah', '15_menit',
       array['fixture tool'], null,
-      jsonb_build_array(jsonb_build_object('deskripsi', 'step', 'url_gambar', null))
+      jsonb_build_array(jsonb_build_object(
+        'judul', 'Unauthorized step',
+        'deskripsi', 'step',
+        'url_gambar', null
+      ))
     );
     raise exception 'Tutorial RPC updated another author tutorial';
   exception
@@ -536,6 +692,29 @@ begin
     raise exception 'Anonymous public content read failed';
   end if;
   insert into content_test_results values ('anonymous_can_read_public_content', true);
+
+  begin
+    insert into public.postingan_forum (penulis_id, judul, isi, topik)
+    values (
+      '00000000-0000-4000-8000-000000000999',
+      'anonymous write attempt', 'anonymous write attempt content',
+      (select enumlabel::public.tag_topik from pg_enum
+       where enumtypid = 'public.tag_topik'::regtype order by enumsortorder limit 1)
+    );
+    raise exception 'Anonymous user created a forum post';
+  exception
+    when insufficient_privilege then
+      insert into content_test_results values ('anonymous_cannot_create_forum_post', true);
+  end;
+
+  begin
+    insert into public.komentar_forum (penulis_id, postingan_id, isi)
+    values ('00000000-0000-4000-8000-000000000999', v_post, 'anonymous write attempt');
+    raise exception 'Anonymous user created a forum comment';
+  exception
+    when insufficient_privilege then
+      insert into content_test_results values ('anonymous_cannot_create_forum_comment', true);
+  end;
 
   begin
     delete from public.postingan_forum where id = v_post;
