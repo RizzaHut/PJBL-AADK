@@ -21,7 +21,9 @@ export default function ConsoleModelCard({ model }: ConsoleModelCardProps) {
           <h3 className="font-['Outfit',sans-serif] text-xl font-bold uppercase tracking-[0.12em] sm:text-4xl">
             {model.name}
           </h3>
-          <p className="mt-1 text-xs sm:text-sm">Model ID: {model.modelId}</p>
+          {model.modelId ? (
+            <p className="mt-1 text-xs sm:text-sm">Model ID: {model.modelId}</p>
+          ) : null}
           <p className="text-xs sm:text-sm">
             Production Date: {model.releaseYear}
           </p>
@@ -30,13 +32,15 @@ export default function ConsoleModelCard({ model }: ConsoleModelCardProps) {
 
       <div className="grid gap-4 md:grid-cols-[minmax(180px,0.85fr)_1.5fr] lg:gap-5">
         <div className="relative aspect-[0.86] overflow-hidden rounded-lg border-2 border-dashed border-black bg-white">
-          <Image
-            src={model.imageUrl}
-            alt={`${model.name} console`}
-            fill
-            sizes="(max-width: 1024px) 80vw, 360px"
-            className="object-contain p-7 sm:p-10"
-          />
+          {model.imageUrl ? (
+            <Image
+              src={model.imageUrl}
+              alt={`${model.name} console`}
+              fill
+              sizes="(max-width: 1024px) 80vw, 360px"
+              className="object-contain p-7 sm:p-10"
+            />
+          ) : null}
         </div>
         <div className="grid gap-3 md:grid-cols-2 lg:gap-4">
           <ConsoleSpecCard

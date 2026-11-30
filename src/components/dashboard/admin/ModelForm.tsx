@@ -34,7 +34,11 @@ export function ModelForm({ konsol, awal }: Props) {
   const [konek, setKonek] = useState<string[]>(awal?.konektivitas ?? []);
   const [performa, setPerforma] = useState(awal?.performa ?? "");
   const [media, setMedia] = useState(awal?.media_penyimpanan ?? "");
-  const [banner, setBanner] = useState<ItemBerkas[]>([]);
+  const [banner, setBanner] = useState<ItemBerkas[]>(() =>
+    awal?.url_banner
+      ? [{ kunci: "tersimpan-model", nama: "Gambar model tersimpan", url: awal.url_banner }]
+      : [],
+  );
   const [galat, setGalat] = useState<Galat>({});
   const [kotor, setKotor] = useState(false);
   const [berjalan, mulai] = useTransition();
@@ -64,6 +68,7 @@ export function ModelForm({ konsol, awal }: Props) {
     warna.forEach((w) => data.append("warna", w));
     konek.forEach((k) => data.append("konektivitas", k));
     if (banner[0]?.berkas) data.set("banner", banner[0].berkas);
+    data.set("hapus_banner", String(Boolean(awal?.url_banner && !banner.length)));
     mulai(async () => {
       const h = await simpanModel(null, data);
       if (h.ok) {
@@ -134,11 +139,11 @@ export function ModelForm({ konsol, awal }: Props) {
           />
         </Field>
         <div className="field">
-          <label htmlFor="m-banner">Foto banner</label>
+          <label htmlFor="m-banner">Gambar model konsol</label>
           <FilePicker
             id="m-banner"
-            label="Klik untuk mengunggah"
-            hint="JPG, PNG, atau WebP. Maksimal 2 MB."
+            label="Unggah gambar model"
+            hint={`Gambar khusus untuk model ${awal?.nama ?? konsol.nama}. JPG, PNG, atau WebP; maksimal 2 MB.`}
             accept="image/jpeg,image/png,image/webp"
             aturan={ATURAN_FOTO_KARTU}
             maks={1}

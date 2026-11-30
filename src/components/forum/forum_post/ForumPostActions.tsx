@@ -4,6 +4,7 @@ interface ForumPostActionsProps {
   likes: number;
   comments: number;
   isLiked: boolean;
+  disabled?: boolean;
   onLike: () => void;
 }
 
@@ -11,6 +12,7 @@ export default function ForumPostActions({
   likes,
   comments,
   isLiked,
+  disabled = false,
   onLike,
 }: ForumPostActionsProps) {
   const t = useTranslations("forum");
@@ -20,11 +22,12 @@ export default function ForumPostActions({
       <button
         type="button"
         onClick={onLike}
+        disabled={disabled}
         aria-pressed={isLiked}
-        className={`inline-flex items-center gap-2 ${isLiked ? "text-[#ed0011]" : ""}`}
+        className={`inline-flex items-center gap-2 disabled:cursor-not-allowed disabled:opacity-50 ${isLiked ? "text-[#ed0011]" : ""}`}
       >
         <img src="/assets/Icons/like.svg" alt="" className="h-5 w-5" />
-        {likes + (isLiked ? 1 : 0)} {t("postActions.like")}
+        {likes} {t("postActions.like")}
       </button>
       <span className="inline-flex items-center gap-2">
         <img src="/assets/Icons/comment.svg" alt="" className="h-5 w-5" />

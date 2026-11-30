@@ -21,6 +21,7 @@ export default function CommentBubble({
           alt=""
           width={32}
           height={32}
+          sizes="32px"
           className="h-8 w-8 shrink-0 border border-black object-cover"
         />
       ) : (

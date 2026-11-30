@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { MoreHorizontal } from "lucide-react";
@@ -11,8 +11,8 @@ export interface ForumPostCardProps {
   title: string;
   excerpt: string;
   tags: string[];
-  brand: string;
-  console: string;
+  brand?: string;
+  console?: string;
   topic: string;
   authorName: string;
   authorAvatar?: string;
@@ -20,7 +20,7 @@ export interface ForumPostCardProps {
   comments: number;
   readers: number;
   createdAt: string;
-  thumbnail: string;
+  thumbnail: string | null;
   accentColor?: "red" | "blue" | "green";
   crtColor?: "orange" | "green" | "blue";
   onClick?: () => void;
@@ -58,6 +58,13 @@ export default function ForumPostCard({
   onClick,
 }: ForumPostCardProps) {
   const t = useTranslations("forum");
+  const reportDialogId = useId();
+  const reportDialogRef = useRef<HTMLDialogElement | null>(null);
+  const reportMenuButtonRef = useRef<HTMLButtonElement | null>(null);
+  const reportReasonRef = useRef<HTMLTextAreaElement | null>(null);
+  const reportCloseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
   const menuRef = useRef<HTMLDivElement | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isReportOpen, setIsReportOpen] = useState(false);
@@ -81,17 +88,48 @@ export default function ForumPostCard({
     return () => document.removeEventListener("mousedown", handlePointerDown);
   }, [isMenuOpen]);
 
+  useEffect(() => {
+    if (!isReportOpen) return;
+
+    const dialog = reportDialogRef.current;
+    if (!dialog || dialog.open) return;
+
+    dialog.showModal();
+    reportReasonRef.current?.focus();
+  }, [isReportOpen]);
+
+  useEffect(
+    () => () => {
+      if (reportCloseTimeoutRef.current) {
+        clearTimeout(reportCloseTimeoutRef.current);
+      }
+    },
+    [],
+  );
+
   const openReportModal = () => {
+    reportMenuButtonRef.current?.focus();
     setIsMenuOpen(false);
     setReportMessage(null);
     setReportReason("");
     setIsReportOpen(true);
   };
 
-  const closeReportModal = () => {
+  const resetReportModal = () => {
+    if (reportCloseTimeoutRef.current) {
+      clearTimeout(reportCloseTimeoutRef.current);
+      reportCloseTimeoutRef.current = null;
+    }
+
     setIsReportOpen(false);
     setReportReason("");
     setReportMessage(null);
+  };
+
+  const closeReportModal = () => {
+    const dialog = reportDialogRef.current;
+    if (dialog?.open) dialog.close();
+    resetReportModal();
   };
 
   const handleReportSubmit = async (
@@ -140,10 +178,7 @@ export default function ForumPostCard({
         text: payload.message ?? t("postCard.success"),
       });
       setReportReason("");
-      setTimeout(() => {
-        setIsReportOpen(false);
-        setReportMessage(null);
-      }, 1200);
+      reportCloseTimeoutRef.current = setTimeout(closeReportModal, 1200);
     } catch (error) {
       setReportMessage({
         type: "error",
@@ -190,13 +225,15 @@ export default function ForumPostCard({
             </span>
           </div>
           <div className="relative mt-3 aspect-video overflow-hidden border border-black bg-[#e8e8e8]">
-            <Image
-              src={thumbnail}
-              alt=""
-              fill
-              sizes="(max-width: 640px) 92vw, (max-width: 1024px) 42vw, 260px"
-              className="object-cover transition-transform duration-300 group-hover:scale-105"
-            />
+            {thumbnail ? (
+              <Image
+                src={thumbnail}
+                alt=""
+                fill
+                sizes="(max-width: 640px) 92vw, (max-width: 1024px) 42vw, 260px"
+                className="object-cover transition-transform duration-300 group-hover:scale-105"
+              />
+            ) : null}
           </div>
           <p className="mt-3 line-clamp-2 text-[11px] leading-snug text-black/75">
             {excerpt} <span className="font-semibold">{t("postCard.readMore")}</span>
@@ -206,8 +243,10 @@ export default function ForumPostCard({
         <div className="mt-4 flex items-center justify-between border-t border-black/60 pt-3">
           <div ref={menuRef} className="relative">
             <button
+              ref={reportMenuButtonRef}
               type="button"
               aria-label={t("postCard.report")}
+              aria-expanded={isMenuOpen}
               onClick={(event) => {
                 event.preventDefault();
                 event.stopPropagation();
@@ -248,104 +287,140 @@ export default function ForumPostCard({
         </div>
       </div>
 
-      {isReportOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            className="absolute inset-0 bg-slate-900/35 backdrop-blur-[1px]"
-            onClick={closeReportModal}
-          />
+      <dialog
+        ref={reportDialogRef}
+        className="forum-report-dialog fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-md border-2 border-black bg-white p-5 shadow-[4px_4px_0_#000]"
+        aria-labelledby={`${reportDialogId}-title`}
+        aria-describedby={`${reportDialogId}-description`}
+        closedby="any"
+        onClose={resetReportModal}
+        onClick={(event) => {
+          if ("closedBy" in HTMLDialogElement.prototype) return;
+          if (event.target !== event.currentTarget) return;
 
-          <div className="relative z-10 w-full max-w-lg rounded-md border-2 border-black bg-white p-5 shadow-[4px_4px_0_#000]">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-black/60">
-                  {t("postCard.moderation")}
-                </p>
-                <h3 className="mt-1 text-xl font-bold">{t("postCard.reportTitle")}</h3>
-              </div>
-              <button
-                type="button"
-                onClick={closeReportModal}
-                className="grid h-8 w-8 place-items-center rounded-md border border-black bg-[#f0f0f0] text-sm font-bold"
-                aria-label={t("postCard.closeReport")}
-              >
-                ×
-              </button>
-            </div>
+          const bounds = event.currentTarget.getBoundingClientRect();
+          const clickedOutside =
+            event.clientX < bounds.left ||
+            event.clientX > bounds.right ||
+            event.clientY < bounds.top ||
+            event.clientY > bounds.bottom;
 
-            <p className="mt-3 text-[12px] text-black/65">
-              {t("postCard.titleLabel")} <span className="font-semibold">{title}</span>
+          if (clickedOutside) closeReportModal();
+        }}
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-black/60">
+              {t("postCard.moderation")}
             </p>
-
-            <form onSubmit={handleReportSubmit} className="mt-4 space-y-4">
-              <div className="space-y-1.5">
-                <label className="block text-[11px] font-bold uppercase tracking-[0.08em] text-black/70">
-                  {t("postCard.targetType")}
-                </label>
-                <input
-                  readOnly
-                  value="postingan_forum"
-                  className="w-full rounded-md border border-black bg-[#f6f6f6] px-3 py-2 text-sm text-black outline-none"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block text-[11px] font-bold uppercase tracking-[0.08em] text-black/70">
-                  {t("postCard.targetId")}
-                </label>
-                <input
-                  readOnly
-                  value={id}
-                  className="w-full rounded-md border border-black bg-[#f6f6f6] px-3 py-2 text-sm text-black outline-none"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block text-[11px] font-bold uppercase tracking-[0.08em] text-black/70">
-                  {t("postCard.reportReason")}
-                </label>
-                <textarea
-                  value={reportReason}
-                  onChange={(event) => setReportReason(event.target.value)}
-                  rows={5}
-                  placeholder={t("postCard.reportReasonPlaceholder")}
-                  className="w-full resize-none rounded-md border border-black bg-white px-3 py-2 text-sm text-black outline-none placeholder:text-black/40"
-                  required
-                />
-              </div>
-
-              {reportMessage && (
-                <p
-                  className={`text-[12px] font-medium ${
-                    reportMessage.type === "success"
-                      ? "text-[#0b7a35]"
-                      : "text-[#b42318]"
-                  }`}
-                >
-                  {reportMessage.text}
-                </p>
-              )}
-
-              <div className="flex justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={closeReportModal}
-                  className="border border-black bg-white px-4 py-2 text-sm font-bold text-black"
-                >
-                  {t("postCard.cancel")}
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="border border-black bg-[#f4c542] px-4 py-2 text-sm font-bold text-black shadow-[2px_2px_0_#000] disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {isSubmitting ? t("postCard.submitting") : t("postCard.submit")}
-                </button>
-              </div>
-            </form>
+            <h1
+              id={`${reportDialogId}-title`}
+              className="mt-1 text-xl font-bold"
+            >
+              {t("postCard.reportTitle")}
+            </h1>
           </div>
+          <button
+            type="button"
+            onClick={closeReportModal}
+            className="grid h-8 w-8 place-items-center rounded-md border border-black bg-[#f0f0f0] text-sm font-bold"
+            aria-label={t("postCard.closeReport")}
+          >
+            ×
+          </button>
         </div>
-      )}
+
+        <p
+          id={`${reportDialogId}-description`}
+          className="mt-3 text-[12px] text-black/65"
+        >
+          {t("postCard.titleLabel")}{" "}
+          <span className="font-semibold">{title}</span>
+        </p>
+
+        <form onSubmit={handleReportSubmit} className="mt-4 space-y-4">
+          <div className="space-y-1.5">
+            <label
+              htmlFor={`${reportDialogId}-target-type`}
+              className="block text-[11px] font-bold uppercase tracking-[0.08em] text-black/70"
+            >
+              {t("postCard.targetType")}
+            </label>
+            <input
+              id={`${reportDialogId}-target-type`}
+              readOnly
+              value="postingan_forum"
+              className="w-full rounded-md border border-black bg-[#f6f6f6] px-3 py-2 text-sm text-black outline-none"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor={`${reportDialogId}-target-id`}
+              className="block text-[11px] font-bold uppercase tracking-[0.08em] text-black/70"
+            >
+              {t("postCard.targetId")}
+            </label>
+            <input
+              id={`${reportDialogId}-target-id`}
+              readOnly
+              value={id}
+              className="w-full rounded-md border border-black bg-[#f6f6f6] px-3 py-2 text-sm text-black outline-none"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor={`${reportDialogId}-reason`}
+              className="block text-[11px] font-bold uppercase tracking-[0.08em] text-black/70"
+            >
+              {t("postCard.reportReason")}
+            </label>
+            <textarea
+              ref={reportReasonRef}
+              id={`${reportDialogId}-reason`}
+              value={reportReason}
+              onChange={(event) => setReportReason(event.target.value)}
+              rows={5}
+              placeholder={t("postCard.reportReasonPlaceholder")}
+              className="w-full resize-none rounded-md border border-black bg-white px-3 py-2 text-sm text-black outline-none placeholder:text-black/40"
+              required
+              autoFocus={isReportOpen}
+            />
+          </div>
+
+          {reportMessage && (
+            <p
+              role={reportMessage.type === "error" ? "alert" : "status"}
+              aria-atomic="true"
+              className={`text-[12px] font-medium ${
+                reportMessage.type === "success"
+                  ? "text-[#0b7a35]"
+                  : "text-[#b42318]"
+              }`}
+            >
+              {reportMessage.text}
+            </p>
+          )}
+
+          <div className="flex justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={closeReportModal}
+              className="border border-black bg-white px-4 py-2 text-sm font-bold text-black"
+            >
+              {t("postCard.cancel")}
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="border border-black bg-[#f4c542] px-4 py-2 text-sm font-bold text-black shadow-[2px_2px_0_#000] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isSubmitting ? t("postCard.submitting") : t("postCard.submit")}
+            </button>
+          </div>
+        </form>
+      </dialog>
     </>
   );
 }

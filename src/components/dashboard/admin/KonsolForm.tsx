@@ -12,7 +12,7 @@ import { LABEL_MEREK, LABEL_TIPE } from "@/lib/labels";
 import { ATURAN_FOTO_KARTU, galatNamaWajib, galatTahunRilis } from "@/lib/validasi";
 import type { Konsol, Merek, TipeKonsol } from "@/types/domain";
 
-type Galat = Partial<Record<"merek" | "tipe" | "nama" | "tahun" | "deskripsi" | "foto", string>>;
+type Galat = Partial<Record<"merek" | "tipe" | "nama" | "tahun" | "deskripsi" | "foto" | "banner", string>>;
 
 /** Form konsol (halaman penuh): tambah atau edit. Batal kembali ke detail (edit) atau daftar (tambah). */
 export function KonsolForm({ awal }: { awal?: Konsol }) {
@@ -26,7 +26,16 @@ export function KonsolForm({ awal }: { awal?: Konsol }) {
   const [nama, setNama] = useState(awal?.nama ?? "");
   const [deskripsi, setDeskripsi] = useState(awal?.deskripsi ?? "");
   const [tahun, setTahun] = useState(awal ? String(awal.tahun_rilis) : "");
-  const [foto, setFoto] = useState<ItemBerkas[]>([]);
+  const [foto, setFoto] = useState<ItemBerkas[]>(() =>
+    awal?.url_gambar_kartu
+      ? [{ kunci: "tersimpan-kartu", nama: "Gambar kartu tersimpan", url: awal.url_gambar_kartu }]
+      : [],
+  );
+  const [banner, setBanner] = useState<ItemBerkas[]>(() =>
+    awal?.url_gambar_banner
+      ? [{ kunci: "tersimpan-banner", nama: "Banner tersimpan", url: awal.url_gambar_banner }]
+      : [],
+  );
   const [galat, setGalat] = useState<Galat>({});
   const [kotor, setKotor] = useState(false);
   const [berjalan, mulai] = useTransition();
@@ -55,6 +64,9 @@ export function KonsolForm({ awal }: { awal?: Konsol }) {
     data.set("deskripsi", deskripsi);
     data.set("tahun", tahun);
     if (foto[0]?.berkas) data.set("foto", foto[0].berkas);
+    if (banner[0]?.berkas) data.set("banner", banner[0].berkas);
+    data.set("hapus_foto", String(Boolean(awal?.url_gambar_kartu && !foto.length)));
+    data.set("hapus_banner", String(Boolean(awal?.url_gambar_banner && !banner.length)));
     mulai(async () => {
       const h = await simpanKonsol(null, data);
       if (h.ok) {
@@ -160,11 +172,11 @@ export function KonsolForm({ awal }: { awal?: Konsol }) {
           />
         </Field>
         <div className="field">
-          <label htmlFor="k-foto">Foto kartu</label>
+          <label htmlFor="k-foto">Gambar kartu katalog</label>
           <FilePicker
             id="k-foto"
-            label="Klik untuk mengunggah"
-            hint="JPG, PNG, atau WebP. Maksimal 2 MB."
+            label="Unggah gambar kartu"
+            hint="Tampil pada kartu konsol di katalog. JPG, PNG, atau WebP; maksimal 2 MB."
             accept="image/jpeg,image/png,image/webp"
             aturan={ATURAN_FOTO_KARTU}
             maks={1}
@@ -172,6 +184,23 @@ export function KonsolForm({ awal }: { awal?: Konsol }) {
             galat={galat.foto}
             onChange={(n) => {
               setFoto(n);
+              setKotor(true);
+            }}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="k-banner">Banner halaman detail konsol</label>
+          <FilePicker
+            id="k-banner"
+            label="Unggah banner detail"
+            hint="Gambar hero pada halaman detail konsol. Gunakan gambar terpisah dari gambar kartu. JPG, PNG, atau WebP; maksimal 2 MB."
+            accept="image/jpeg,image/png,image/webp"
+            aturan={ATURAN_FOTO_KARTU}
+            maks={1}
+            item={banner}
+            galat={galat.banner}
+            onChange={(n) => {
+              setBanner(n);
               setKotor(true);
             }}
           />

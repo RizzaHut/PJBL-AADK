@@ -39,6 +39,9 @@ export default function WarningPanel({ warnings, tips }: WarningPanelProps) {
             <li key={warning}>{warning}</li>
           ))}
         </ul>
+        {warnings.length === 0 ? (
+          <p className="mt-4 text-sm sm:text-base">{t("noWarnings")}</p>
+        ) : null}
         {tips.length > 0 && (
           <div className="mt-5">
             <p className="text-sm font-semibold sm:text-base">

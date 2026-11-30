@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 interface TutorialHeaderProps {
   title: string;
@@ -16,6 +16,13 @@ export default function TutorialHeader({
   consoleName,
 }: TutorialHeaderProps) {
   const t = useTranslations("tutorial");
+  const locale = useLocale();
+  const parsedDate = new Date(date);
+  const formattedDate = Number.isNaN(parsedDate.getTime())
+    ? date
+    : new Intl.DateTimeFormat(locale === "id" ? "id-ID" : "en-US", {
+        dateStyle: "medium",
+      }).format(parsedDate);
 
   return (
     <section className="mb-6 w-full overflow-hidden rounded-sm border-[1.5px] border-black bg-[#cfe0ff] shadow-[0_3px_0_rgba(0,0,0,0.12)]">
@@ -48,13 +55,7 @@ export default function TutorialHeader({
           </div>
           <div className="sm:text-right">
             <p className="font-bold">{t("date")}</p>
-            <time dateTime={date}>
-              {date
-                .split("-")
-                .reverse()
-                .map((part) => Number(part))
-                .join(" - ")}
-            </time>
+            <time dateTime={date}>{formattedDate}</time>
           </div>
         </div>
       </div>

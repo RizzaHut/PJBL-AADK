@@ -124,7 +124,7 @@ export default function ConsoleFilterSidebar({
           <input
             aria-label={t("sidebar.minYear")}
             type="range"
-            min="1992"
+            min="1970"
             max="2026"
             value={yearRange[0]}
             onChange={(event) =>
@@ -142,7 +142,7 @@ export default function ConsoleFilterSidebar({
           <input
             aria-label={t("sidebar.maxYear")}
             type="range"
-            min="1992"
+            min="1970"
             max="2026"
             value={yearRange[1]}
             onChange={(event) =>

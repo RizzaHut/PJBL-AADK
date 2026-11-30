@@ -7,7 +7,7 @@ export interface ConsoleCardProps {
   name: string;
   brand: "Nintendo" | "Playstation" | "Xbox";
   year: number;
-  imageUrl: string;
+  imageUrl: string | null;
   type: "home_console" | "hybrid_console" | "handheld_console";
   onClick?: () => void;
   active?: boolean;
@@ -102,14 +102,16 @@ export default function ConsoleCard({
             className="relative h-full w-full"
             style={{ position: "relative" }}
           >
-            <Image
-              src={imageUrl}
-              alt={name}
-              fill
-              sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 260px"
-              className="object-contain p-2"
-              priority={active}
-            />
+            {imageUrl ? (
+              <Image
+                src={imageUrl}
+                alt={name}
+                fill
+                sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 260px"
+                className="object-contain p-2"
+                priority={active}
+              />
+            ) : null}
           </div>
         </div>
 

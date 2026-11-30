@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import { HapusHalaman } from "@/components/dashboard/admin/HapusHalaman";
@@ -54,9 +55,19 @@ export default async function ModelDetailPage({
           />
         </div>
       </div>
-      <div className="banner-ph" aria-hidden={m.url_banner ? undefined : true}>
-        {m.url_banner ?? "Belum ada banner"}
-      </div>
+      {m.url_banner ? (
+        <div className="banner-ph relative overflow-hidden" role="group" aria-label={`Gambar model ${m.nama}`}>
+          <Image
+            src={m.url_banner}
+            alt={`${m.nama}, model ${konsol.nama}`}
+            fill
+            sizes="(max-width: 768px) 100vw, 900px"
+            className="object-contain p-3"
+          />
+        </div>
+      ) : (
+        <div className="banner-ph">Belum ada gambar model</div>
+      )}
       <KV
         item={[
           { label: "Kode model", nilai: m.kode || "-" },

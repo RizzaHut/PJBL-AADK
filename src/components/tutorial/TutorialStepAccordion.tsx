@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import type { TutorialStepDetail } from "@/lib/tutorial-data";
 
 interface TutorialStepAccordionProps {
@@ -13,6 +14,7 @@ export default function TutorialStepAccordion({
   step,
   defaultOpen = false,
 }: TutorialStepAccordionProps) {
+  const t = useTranslations("tutorial");
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const contentId = `tutorial-step-${step.number}`;
 
@@ -30,7 +32,7 @@ export default function TutorialStepAccordion({
             {step.number}
           </span>
           <span className="min-w-0 flex-1 wrap-break-word text-sm font-bold uppercase sm:text-base">
-            {step.title}
+            {step.title || t("stepFallback", { number: step.number })}
           </span>
           <Image
             src="/assets/Icons/Chevron.svg"
@@ -70,7 +72,11 @@ export default function TutorialStepAccordion({
                 >
                   <Image
                     src={imageUrl}
-                    alt={`Ilustrasi langkah ${step.number}: ${step.title}`}
+                    alt={
+                      step.title
+                        ? `Ilustrasi langkah ${step.number}: ${step.title}`
+                        : `Ilustrasi langkah ${step.number}`
+                    }
                     fill
                     sizes="(max-width: 640px) 100vw, 320px"
                     className="object-contain p-3"

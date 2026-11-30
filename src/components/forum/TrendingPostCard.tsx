@@ -52,16 +52,18 @@ export default function TrendingPostCard({
             <stop offset="100%" stopColor="#000" stopOpacity="0.9" />
           </linearGradient>
         </defs>
-        <image
-          href={post.thumbnail}
-          x="0"
-          y="0"
-          width="291"
-          height="196"
-          preserveAspectRatio="xMidYMid slice"
-          clipPath={`url(#${clipPathId})`}
-          opacity="0.9"
-        />
+        {post.thumbnail ? (
+          <image
+            href={post.thumbnail}
+            x="0"
+            y="0"
+            width="291"
+            height="196"
+            preserveAspectRatio="xMidYMid slice"
+            clipPath={`url(#${clipPathId})`}
+            opacity="0.9"
+          />
+        ) : null}
         <path d={CRT_PATH} fill={`url(#${overlayGradientId})`} />
         <path d={CRT_PATH} fill="none" stroke={frameColor} strokeWidth="9" />
       </svg>

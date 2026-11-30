@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { useTranslations } from "next-intl";
 import type { ForumPostDetail } from "@/lib/forum-data";
 
@@ -30,13 +31,25 @@ export default function ForumPostHeader({
       </button>
       <div className="mt-7 max-w-4xl">
         <div className="flex items-center gap-3">
-          <span className="grid h-11 w-11 place-items-center border-2 border-black bg-[#8fbd79] text-lg font-bold">
-            {post.authorName.charAt(0).toUpperCase()}
-          </span>
+          {post.authorAvatar ? (
+            <Image
+              src={post.authorAvatar}
+              alt=""
+              width={44}
+              height={44}
+              sizes="44px"
+              className="h-11 w-11 shrink-0 border-2 border-black object-cover"
+            />
+          ) : (
+            <span className="grid h-11 w-11 shrink-0 place-items-center border-2 border-black bg-[#8fbd79] text-lg font-bold">
+              {post.authorName.charAt(0).toUpperCase()}
+            </span>
+          )}
           <div>
             <p className="font-bold">{post.authorName}</p>
             <p className="text-xs text-black/60">
-              {post.createdAt} · {post.brand}
+              {post.createdAt}
+              {post.brand ? ` · ${post.brand}` : ""}
             </p>
           </div>
         </div>

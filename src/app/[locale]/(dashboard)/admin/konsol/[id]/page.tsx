@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import { DampakHapusKonsol } from "@/components/dashboard/admin/KonsolTable";
@@ -33,8 +34,18 @@ export default async function KonsolDetailPage({
     <>
       <CrumbsJalur item={[{ label: "Kelola konsol", href: "/admin/konsol" }, { label: konsol.nama }]} />
       <div className="hero">
-        <div className="hero-ph" aria-hidden="true">
-          {inisial(konsol.nama)}
+        <div className="hero-ph">
+          {konsol.url_gambar_kartu ? (
+            <Image
+              src={konsol.url_gambar_kartu}
+              alt={`Gambar kartu ${konsol.nama}`}
+              width={120}
+              height={84}
+              className="h-full w-full rounded-xl object-contain p-2"
+            />
+          ) : (
+            <span aria-hidden="true">{inisial(konsol.nama)}</span>
+          )}
         </div>
         <div className="hero-t">
           <h1 className="title">{konsol.nama}</h1>
@@ -66,6 +77,18 @@ export default async function KonsolDetailPage({
           <Link href={`/admin/konsol/${id}/edit`}>Tambah deskripsi</Link>
         </div>
       )}
+
+      {konsol.url_gambar_banner ? (
+        <figure className="banner-ph relative overflow-hidden">
+          <Image
+            src={konsol.url_gambar_banner}
+            alt={`Banner halaman detail ${konsol.nama}`}
+            fill
+            sizes="(max-width: 768px) 100vw, 900px"
+            className="object-cover"
+          />
+        </figure>
+      ) : null}
 
       <div className="sec">
         <div className="sec-head">
