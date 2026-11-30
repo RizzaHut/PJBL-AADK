@@ -1,18 +1,16 @@
 import { cache } from "react";
 import { requireRole } from "@/lib/auth/session";
-import { BATAS_BAYAR_JAM } from "@/lib/konstanta";
 import { hitungStatus, terapkanTabel, type KonfigTabel, type ParamTabel } from "@/lib/table-params";
 import {
   namaBerkas,
   urlBerkasPublik,
 } from "@/lib/supabase/storage";
 import { createClient } from "@/lib/supabase/server";
-import { menitSampai, sekarangIso, tambahJam } from "@/lib/waktu";
+import { sekarangIso } from "@/lib/waktu";
 import type {
   KeadaanPengajuan,
   KomentarSaya,
   PengajuanSaya,
-  PesananSaya,
   PeringatanSaya,
   PostDisukai,
   PostSaya,
@@ -52,15 +50,6 @@ export const KONFIG_POST_DISUKAI: KonfigTabel = {
 export const KONFIG_KOMENTAR: KonfigTabel = {
   kunciCari: ["isi", "terkait"],
   kunciStatus: "jenis",
-  perHalaman: 8,
-  urutBawaan: "dibuat_pada",
-  arahBawaan: "desc",
-};
-
-export const KONFIG_PESANAN: KonfigTabel = {
-  kunciCari: ["judul_produk", "kode"],
-  kunciAngka: ["harga_saat_beli"],
-  kunciStatus: "status",
   perHalaman: 8,
   urutBawaan: "dibuat_pada",
   arahBawaan: "desc",
@@ -128,27 +117,6 @@ function daftar<T extends object>(
 
 export const profilSaya = cache(async (): Promise<ProfilSaya> => (await sesiProfil()).profil);
 
-export interface InfoBayar {
-  batas: string;
-  sisaMenit: number;
-}
-
-export function infoBayar(pesanan: PesananSaya): InfoBayar {
-  const batas = tambahJam(pesanan.dibuat_pada, BATAS_BAYAR_JAM);
-  return { batas, sisaMenit: menitSampai(batas) };
-}
-
-export const jumlahMenungguBayar = cache(async (): Promise<number> => {
-  const { sesi, supabase } = await sesiProfil();
-  const { count, error } = await supabase
-    .from("transaksi")
-    .select("id", { count: "exact", head: true })
-    .eq("pembeli_id", sesi.id)
-    .eq("status", "pending");
-  if (error) throw error;
-  return count ?? 0;
-});
-
 export function keadaanPengajuan(data: {
   me: Pick<ProfilSaya, "peran">;
   pengajuan: PengajuanSaya[];
@@ -170,9 +138,15 @@ function pengajuanDariBaris(row: {
   alasan_penolakan: string | null;
   cooldown_sampai: string | null;
 }): PengajuanSaya {
+  const jenisBukti: PengajuanSaya["jenis_bukti"] =
+    row.jenis_bukti === "video"
+      ? "video"
+      : row.jenis_bukti === "tautan"
+        ? "tautan"
+        : "foto";
   return {
     ...row,
-    jenis_bukti: row.jenis_bukti === "video" ? "video" : "foto",
+    jenis_bukti: jenisBukti,
   };
 }
 
@@ -185,7 +159,13 @@ async function semuaPengajuanSaya(): Promise<PengajuanSaya[]> {
     .order("diajukan_pada", { ascending: false });
   if (error) throw error;
   return (data ?? []).map((row) =>
-    pengajuanDariBaris({ ...row, nama_berkas: namaBerkas(row.url_bukti) ?? "Berkas bukti" }),
+    pengajuanDariBaris({
+      ...row,
+      nama_berkas:
+        row.jenis_bukti === "tautan"
+          ? "Tautan portofolio"
+          : namaBerkas(row.url_bukti) ?? "Berkas bukti",
+    }),
   );
 }
 
@@ -211,7 +191,6 @@ export interface RangkumanProfil {
   postDibuat: number;
   komentarDibuat: number;
   merekFavorit: string;
-  pesananMenungguBayar: PesananSaya[];
   keadaan: KeadaanPengajuan;
   cooldownSampai: string | null;
   teknisi: null | {
@@ -222,33 +201,6 @@ export interface RangkumanProfil {
   };
 }
 
-async function semuaPesanan(): Promise<PesananSaya[]> {
-  const { sesi, supabase } = await sesiProfil();
-  const { data, error } = await supabase
-    .from("transaksi")
-    .select("id,produk_id,harga_saat_beli,status,url_bukti_bayar,dibuat_pada,selesai_pada")
-    .eq("pembeli_id", sesi.id)
-    .order("dibuat_pada", { ascending: false });
-  if (error) throw error;
-  const transaksi = data ?? [];
-  const produkIds = [...new Set(transaksi.map((row) => row.produk_id))];
-  const { data: produk, error: errorProduk } = produkIds.length
-    ? await supabase.from("produk_toko").select("id,judul").in("id", produkIds)
-    : { data: [], error: null };
-  if (errorProduk) throw errorProduk;
-  const judulById = new Map((produk ?? []).map((row) => [row.id, row.judul]));
-  return transaksi.map((row) => ({
-    id: row.id,
-    kode: `TRX-${row.id.slice(0, 8).toUpperCase()}`,
-    judul_produk: judulById.get(row.produk_id) ?? "Produk dihapus",
-    harga_saat_beli: Number(row.harga_saat_beli),
-    status: row.status,
-    dibuat_pada: row.dibuat_pada,
-    selesai_pada: row.selesai_pada,
-    nama_bukti: namaBerkas(row.url_bukti_bayar),
-  }));
-}
-
 export async function rangkumanProfil(): Promise<RangkumanProfil> {
   const { sesi, supabase, profil } = await sesiProfil();
   const [
@@ -256,14 +208,12 @@ export async function rangkumanProfil(): Promise<RangkumanProfil> {
     { count: postDibuat, error: errorPost },
     { count: komentarForum, error: errorKomentarForum },
     { count: komentarTutorial, error: errorKomentarTutorial },
-    pesanan,
     pengajuan,
   ] = await Promise.all([
     supabase.from("baca_tutorial").select("tutorial_id").eq("pengguna_id", sesi.id),
     supabase.from("postingan_forum").select("id", { count: "exact", head: true }).eq("penulis_id", sesi.id),
     supabase.from("komentar_forum").select("id", { count: "exact", head: true }).eq("penulis_id", sesi.id),
     supabase.from("komentar_tutorial").select("id", { count: "exact", head: true }).eq("penulis_id", sesi.id),
-    semuaPesanan(),
     semuaPengajuanSaya(),
   ]);
   if (errorBaca) throw errorBaca;
@@ -338,9 +288,6 @@ export async function rangkumanProfil(): Promise<RangkumanProfil> {
     postDibuat: postDibuat ?? 0,
     komentarDibuat: (komentarForum ?? 0) + (komentarTutorial ?? 0),
     merekFavorit,
-    pesananMenungguBayar: pesanan
-      .filter((row) => row.status === "pending")
-      .sort((a, b) => infoBayar(a).sisaMenit - infoBayar(b).sisaMenit),
     keadaan: keadaanPengajuan({ me: profil, pengajuan }),
     cooldownSampai: terbaruPengajuan?.cooldown_sampai ?? null,
     teknisi: ringkasanTeknisi,
@@ -553,7 +500,7 @@ async function semuaTutorialSaya(): Promise<TutorialSaya[]> {
     { data: komentar, error: errorKomentar },
   ] = await Promise.all([
     ids.length
-      ? supabase.from("langkah_tutorial").select("id,tutorial_id,nomor_langkah,deskripsi,url_gambar").in("tutorial_id", ids).order("nomor_langkah")
+      ? supabase.from("langkah_tutorial").select("id,tutorial_id,nomor_langkah,judul,deskripsi,url_gambar").in("tutorial_id", ids).order("nomor_langkah")
       : Promise.resolve({ data: [], error: null }),
     konsolIds.length
       ? supabase.from("konsol").select("id,nama").in("id", konsolIds)
@@ -573,6 +520,7 @@ async function semuaTutorialSaya(): Promise<TutorialSaya[]> {
   type BarisLangkah = {
     tutorial_id: string;
     nomor_langkah: number;
+    judul: string;
     deskripsi: string;
     url_gambar: string | null;
   };
@@ -598,6 +546,7 @@ async function semuaTutorialSaya(): Promise<TutorialSaya[]> {
     alat: row.item ?? [],
     peringatan: row.konten_peringatan ?? "",
     langkah: (langkahById.get(row.id) ?? []).map((item) => ({
+      judul: item.judul,
       teks: item.deskripsi,
       foto: urlBerkasPublik(supabase, "tutorial-media", item.url_gambar) ?? "",
     })),
@@ -618,10 +567,6 @@ export async function daftarPostDisukai(p: ParamTabel): Promise<ListHasil<PostDi
 
 export async function daftarKomentar(p: ParamTabel): Promise<ListHasil<KomentarSaya>> {
   return daftar(await semuaKomentarSaya(), p, KONFIG_KOMENTAR);
-}
-
-export async function daftarPesanan(p: ParamTabel): Promise<ListHasil<PesananSaya>> {
-  return daftar(await semuaPesanan(), p, KONFIG_PESANAN);
 }
 
 export async function daftarPeringatanSaya(p: ParamTabel): Promise<ListHasil<PeringatanSaya>> {
@@ -660,11 +605,6 @@ export async function detailPost(id: string): Promise<PostSaya | null> {
 export async function detailKomentar(id: string): Promise<KomentarSaya | null> {
   const komentar = await semuaKomentarSaya();
   return komentar.find((item) => item.id === id) ?? null;
-}
-
-export async function detailPesanan(id: string): Promise<PesananSaya | null> {
-  const pesanan = await semuaPesanan();
-  return pesanan.find((item) => item.id === id) ?? null;
 }
 
 export async function detailPeringatanSaya(id: string): Promise<PeringatanSaya | null> {

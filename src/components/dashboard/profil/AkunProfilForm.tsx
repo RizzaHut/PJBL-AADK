@@ -8,7 +8,6 @@ import { useToast } from "@/components/dashboard/ui/Toast";
 import { useRouter } from "@/i18n/navigation";
 import type { ActionResult } from "@/lib/actions/hasil";
 import { gantiPasswordSaya, perbaruiProfilSaya, ubahEmailSaya } from "@/lib/actions/profil";
-import { inisial } from "@/lib/format";
 import { ATURAN_PFP } from "@/lib/validasi";
 import type { JenisKelamin } from "@/types/domain";
 
@@ -103,16 +102,6 @@ export function AkunProfilForm({ username, email, tanggalLahir, jenisKelamin, pe
         <div className="form">
           <div className="field">
             <label htmlFor="pfp">Foto profil</label>
-            <div className="prof" style={{ margin: "0 0 10px" }}>
-              <span className="prof-av">
-                {foto[0]?.url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={foto[0].url} alt="Pratinjau foto profil" />
-                ) : (
-                  inisial(u || username)
-                )}
-              </span>
-            </div>
             <FilePicker
               id="pfp"
               label="Klik untuk mengganti foto"

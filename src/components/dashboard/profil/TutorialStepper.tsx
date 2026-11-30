@@ -25,18 +25,21 @@ const TINGKAT = Object.keys(LABEL_KESULITAN) as TingkatKesulitan[];
 
 interface ItemLangkah {
   kunci: number;
+  judul: string;
   teks: string;
   foto: ItemBerkas[];
 }
 
+type GalatLangkah = Partial<Record<"judul" | "teks", string>>;
 type Galat = Partial<Record<"judul" | "konsol" | "tingkat" | "waktu" | "alat", string>>;
 
 let urut = 0;
-const langkahKosong = (): ItemLangkah => ({ kunci: ++urut, teks: "", foto: [] });
+const langkahKosong = (): ItemLangkah => ({ kunci: ++urut, judul: "", teks: "", foto: [] });
 
 function dariTutorial(t: TutorialSaya): ItemLangkah[] {
   return t.langkah.map((l) => ({
     kunci: ++urut,
+    judul: l.judul,
     teks: l.teks,
     foto: l.foto ? [{ kunci: `lama-${urut}`, nama: l.foto.split("/").at(-1) ?? l.foto, url: l.foto }] : [],
   }));
@@ -58,7 +61,7 @@ export function TutorialStepper({ awal, konsolPilihan }: { awal?: TutorialSaya; 
   const [peringatan, setPeringatan] = useState(awal?.peringatan ?? "");
   const [isiLangkah, setIsiLangkah] = useState<ItemLangkah[]>(() => (awal ? dariTutorial(awal) : [langkahKosong()]));
   const [galat, setGalat] = useState<Galat>({});
-  const [galatLangkah, setGalatLangkah] = useState<Record<number, string>>({});
+  const [galatLangkah, setGalatLangkah] = useState<Record<number, GalatLangkah>>({});
   const [kotor, setKotor] = useState(false);
   const [berjalan, mulai] = useTransition();
   const { keluar, dialog } = useKeluarForm(kotor, KEMBALI);
@@ -82,8 +85,15 @@ export function TutorialStepper({ awal, konsolPilihan }: { awal?: TutorialSaya; 
   }
 
   function periksaLangkah(): boolean {
-    const g: Record<number, string> = {};
-    for (const l of isiLangkah) if (!l.teks.trim()) g[l.kunci] = "Isi langkah tidak boleh kosong.";
+    const g: Record<number, GalatLangkah> = {};
+    for (const l of isiLangkah) {
+      const error: GalatLangkah = {};
+      if (!l.judul.trim()) error.judul = "Judul langkah wajib diisi.";
+      else if (l.judul.trim().length > 120) error.judul = "Judul maksimal 120 karakter.";
+      if (!l.teks.trim()) error.teks = "Isi langkah tidak boleh kosong.";
+      else if (l.teks.trim().length > 1000) error.teks = "Deskripsi maksimal 1000 karakter.";
+      if (Object.keys(error).length) g[l.kunci] = error;
+    }
     setGalatLangkah(g);
     return Object.keys(g).length === 0;
   }
@@ -120,6 +130,7 @@ export function TutorialStepper({ awal, konsolPilihan }: { awal?: TutorialSaya; 
           const foto = item.foto[0];
           if (foto?.berkas) data.set(`langkah_foto_${index}`, foto.berkas);
           return {
+            judul: item.judul,
             teks: item.teks,
             foto_tetap: foto && !foto.berkas ? foto.url ?? "" : "",
           };
@@ -137,7 +148,21 @@ export function TutorialStepper({ awal, konsolPilihan }: { awal?: TutorialSaya; 
         const k = h.kolom ?? {};
         setGalat({ judul: k.judul, konsol: k.konsol, tingkat: k.tingkat, waktu: k.waktu, alat: k.alat });
         toast.tampil(h.pesan);
-        if (k.langkah) setLangkah(2);
+        if (k.langkah) {
+          setGalatLangkah((errors) => {
+            const next = { ...errors };
+            for (const item of isiLangkah) {
+              const error: GalatLangkah = { ...next[item.kunci] };
+              if (!item.judul.trim()) error.judul = "Judul langkah wajib diisi.";
+              else if (item.judul.trim().length > 120) error.judul = "Judul maksimal 120 karakter.";
+              if (!item.teks.trim()) error.teks = "Isi langkah tidak boleh kosong.";
+              else if (item.teks.trim().length > 1000) error.teks = "Deskripsi maksimal 1000 karakter.";
+              if (Object.keys(error).length) next[item.kunci] = error;
+            }
+            return next;
+          });
+          setLangkah(2);
+        }
         else setLangkah(0);
       }
     });
@@ -310,25 +335,57 @@ export function TutorialStepper({ awal, konsolPilihan }: { awal?: TutorialSaya; 
                     <Icon nama="trash" ukuran={15} />
                   </button>
                 </div>
-                <Textarea
+                <Field
+                  id={`lg-title-${l.kunci}`}
+                  label={`Judul langkah ${i + 1}`}
+                  hint="Judul singkat yang menjelaskan inti langkah. Maksimal 120 karakter."
+                  galat={galatLangkah[l.kunci]?.judul}
+                >
+                  <Input
+                    id={`lg-title-${l.kunci}`}
+                    maxLength={120}
+                    value={l.judul}
+                    placeholder={`Contoh: Buka casing konsol`}
+                    required
+                    galat={!!galatLangkah[l.kunci]?.judul}
+                    aria-describedby={idDeskripsi(`lg-title-${l.kunci}`, {
+                      hint: true,
+                      galat: !!galatLangkah[l.kunci]?.judul,
+                    })}
+                    onChange={(e) => {
+                      ubahLangkah(l.kunci, (x) => ({ ...x, judul: e.target.value }));
+                      setGalatLangkah((g) => ({
+                        ...g,
+                        [l.kunci]: { ...g[l.kunci], judul: "" },
+                      }));
+                    }}
+                  />
+                </Field>
+                <Field
+                  id={`lg-${l.kunci}`}
+                  label={`Deskripsi langkah ${i + 1}`}
+                  galat={galatLangkah[l.kunci]?.teks}
+                >
+                  <Textarea
                   id={`lg-${l.kunci}`}
                   rows={3}
                   maxLength={1000}
                   value={l.teks}
-                  aria-label={`Isi langkah ${i + 1}`}
                   placeholder="Jelaskan apa yang dikerjakan pada langkah ini."
-                  galat={!!galatLangkah[l.kunci]}
-                  aria-describedby={galatLangkah[l.kunci] ? `lg-${l.kunci}-err` : undefined}
+                  required
+                  galat={!!galatLangkah[l.kunci]?.teks}
+                  aria-describedby={idDeskripsi(`lg-${l.kunci}`, {
+                    galat: !!galatLangkah[l.kunci]?.teks,
+                  })}
                   onChange={(e) => {
                     ubahLangkah(l.kunci, (x) => ({ ...x, teks: e.target.value }));
-                    setGalatLangkah((g) => ({ ...g, [l.kunci]: "" }));
+                    setGalatLangkah((g) => ({
+                      ...g,
+                      [l.kunci]: { ...g[l.kunci], teks: "" },
+                    }));
                   }}
-                />
-                {galatLangkah[l.kunci] ? (
-                  <div className="fld-err" id={`lg-${l.kunci}-err`} role="alert">
-                    {galatLangkah[l.kunci]}
-                  </div>
-                ) : null}
+                  />
+                </Field>
                 <FilePicker
                   id={`lgp-${l.kunci}`}
                   label="Tambah foto langkah (opsional)"
@@ -374,7 +431,8 @@ export function TutorialStepper({ awal, konsolPilihan }: { awal?: TutorialSaya; 
             <ol className="step-list">
               {isiLangkah.map((l) => (
                 <li key={l.kunci}>
-                  {l.teks}
+                  <strong>{l.judul.trim() || "Judul belum diisi"}</strong>
+                  <p className="mb-0 mt-1">{l.teks}</p>
                   {l.foto[0] ? <span className="mute"> · foto: {l.foto[0].nama}</span> : null}
                 </li>
               ))}

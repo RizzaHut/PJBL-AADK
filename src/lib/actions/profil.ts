@@ -22,7 +22,9 @@ import {
   galatPasswordBaru,
   galatPasswordUlang,
   galatTanggalLahir,
+  galatUrlBukti,
   galatUsername,
+  tandaTanganGambarSesuaiMime,
 } from "@/lib/validasi";
 import { sekarangIso } from "@/lib/waktu";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
@@ -42,10 +44,11 @@ function berkas(v: FormDataEntryValue | null): File | null {
 }
 
 const teks = (data: FormData, kunci: string) => String(data.get(kunci) ?? "").trim();
+const ID_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function hapusPathPunyaku(
   supabase: Awaited<ReturnType<typeof createClient>>,
-  bucket: "profile-photos" | "payment-proofs" | "technician-evidence" | "tutorial-media" | "listing-photos",
+  bucket: "profile-photos" | "technician-evidence" | "tutorial-media" | "listing-photos",
   pemilik: string,
   paths: string[],
 ) {
@@ -56,6 +59,47 @@ async function hapusPathPunyaku(
 }
 
 /* Riwayat baca dan suka */
+
+export async function catatRiwayatBaca(
+  jenis: unknown,
+  targetId: unknown,
+): Promise<ActionResult> {
+  const sesi = await requireRole("anggota", "teknisi");
+  if (jenis !== "tutorial" && jenis !== "postingan_forum") {
+    return gagal("Jenis riwayat tidak valid.");
+  }
+  if (typeof targetId !== "string" || !ID_UUID.test(targetId)) {
+    return gagal("Konten tidak valid.");
+  }
+  const supabase = await createClient();
+  const hasil =
+    jenis === "tutorial"
+      ? await supabase.from("baca_tutorial").upsert(
+          { pengguna_id: sesi.id, tutorial_id: targetId, terakhir_dibaca_pada: new Date().toISOString() },
+          { onConflict: "pengguna_id,tutorial_id" },
+        )
+      : await supabase.from("baca_postingan").upsert(
+          { pengguna_id: sesi.id, postingan_id: targetId, terakhir_dibaca_pada: new Date().toISOString() },
+          { onConflict: "pengguna_id,postingan_id" },
+        );
+  if (hasil.error) return gagal("Riwayat baca tidak dapat disimpan.");
+  return sukses();
+}
+
+export async function sukaPost(id: unknown): Promise<ActionResult> {
+  const sesi = await requireRole("anggota", "teknisi");
+  if (typeof id !== "string" || !ID_UUID.test(id)) return gagal("Post tidak valid.");
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("suka_postingan")
+    .upsert(
+      { pengguna_id: sesi.id, postingan_id: id },
+      { onConflict: "pengguna_id,postingan_id", ignoreDuplicates: true },
+    );
+  if (error) return gagal("Post tidak dapat disukai.");
+  segarkan("/[locale]/forum", "/[locale]/forum/[postId]");
+  return sukses();
+}
 
 export async function hapusRiwayatBaca(id: string): Promise<ActionResult> {
   const sesi = await requireRole("anggota", "teknisi");
@@ -77,6 +121,7 @@ export async function hapusRiwayatBaca(id: string): Promise<ActionResult> {
 
 export async function batalSuka(id: string): Promise<ActionResult> {
   const sesi = await requireRole("anggota", "teknisi");
+  if (!ID_UUID.test(id)) return gagal("Post tidak valid.");
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("suka_postingan")
@@ -87,7 +132,7 @@ export async function batalSuka(id: string): Promise<ActionResult> {
     .maybeSingle();
   if (error) return gagal("Suka tidak dapat dibatalkan.");
   if (!data) return gagal("Post tidak ditemukan.");
-  segarkan("/[locale]/forum");
+  segarkan("/[locale]/forum", "/[locale]/forum/[postId]");
   return sukses();
 }
 
@@ -111,7 +156,7 @@ export async function hapusPost(id: string): Promise<ActionResult> {
     .eq("penulis_id", sesi.id);
   if (error) return gagal("Post tidak dapat dihapus.");
   await hapusPathPunyaku(supabase, "listing-photos", sesi.id, post.gambar ?? []);
-  segarkan("/[locale]/forum");
+  segarkan("/[locale]/forum", "/[locale]/forum/[postId]");
   return sukses("Post dihapus.");
 }
 
@@ -205,11 +250,60 @@ export async function simpanPost(
       postLama.gambar.filter((path) => !simpan.has(path)),
     );
   }
-  segarkan("/[locale]/forum");
+  segarkan("/[locale]/forum", "/[locale]/forum/[postId]");
   return sukses(id ? "Post diperbarui." : "Post diterbitkan.", { id: result.data.id });
 }
 
 /* Komentar */
+
+export async function simpanKomentar(
+  jenis: unknown,
+  targetId: unknown,
+  isi: unknown,
+): Promise<ActionResult<{ id: string }>> {
+  const sesi = await requireRole("anggota", "teknisi");
+  if (jenis !== "forum" && jenis !== "tutorial") {
+    return gagal("Jenis konten tidak valid.");
+  }
+  if (typeof targetId !== "string" || !ID_UUID.test(targetId)) {
+    return gagal("Konten tidak valid.");
+  }
+  if (typeof isi !== "string") {
+    return gagal("Komentar tidak valid.", { isi: "Komentar tidak valid." });
+  }
+  const teksKomentar = isi.trim();
+  if (!teksKomentar || teksKomentar.length > 1000) {
+    const pesan = !teksKomentar
+      ? "Komentar tidak boleh kosong."
+      : "Komentar maksimal 1000 karakter.";
+    return gagal(pesan, { isi: pesan });
+  }
+
+  const supabase = await createClient();
+  const hasil =
+    jenis === "forum"
+      ? await supabase
+          .from("komentar_forum")
+          .insert({ penulis_id: sesi.id, postingan_id: targetId, isi: teksKomentar })
+          .select("id")
+          .single()
+      : await supabase
+          .from("komentar_tutorial")
+          .insert({ penulis_id: sesi.id, tutorial_id: targetId, isi: teksKomentar })
+          .select("id")
+          .single();
+  if (hasil.error) return gagal("Komentar tidak dapat dikirim.");
+  segarkan(
+    ...(jenis === "forum"
+      ? ["/[locale]/forum", "/[locale]/forum/[postId]"]
+      : [
+          "/[locale]/consoles",
+          "/[locale]/consoles/[consoleId]",
+          "/[locale]/consoles/[consoleId]/[tutorialId]",
+        ]),
+  );
+  return sukses("Komentar terkirim.", { id: hasil.data.id });
+}
 
 function pecahIdKomentar(id: string): { tabel: "komentar_forum" | "komentar_tutorial"; id: string } | null {
   const [jenis, targetId] = id.split(":");
@@ -257,38 +351,6 @@ export async function hapusKomentar(id: string): Promise<ActionResult> {
   return sukses("Komentar dihapus.");
 }
 
-/* Pesanan */
-
-export async function kirimBuktiBayar(id: string, data: FormData): Promise<ActionResult> {
-  const sesi = await requireRole("anggota", "teknisi");
-  const file = berkas(data.get("bukti"));
-  if (!file) return gagal("Pilih berkas bukti bayar.", { bukti: "Pilih berkas bukti bayar." });
-  const errorFile = galatBerkas(file, ATURAN_GAMBAR);
-  if (errorFile) return gagal(errorFile, { bukti: errorFile });
-  const supabase = await createClient();
-  const { data: transaksi, error: errorTransaksi } = await supabase
-    .from("transaksi")
-    .select("status,url_bukti_bayar")
-    .eq("id", id)
-    .eq("pembeli_id", sesi.id)
-    .maybeSingle();
-  if (errorTransaksi) return gagal("Pesanan tidak dapat dimuat.");
-  if (!transaksi) return gagal("Pesanan tidak ditemukan.");
-  if (transaksi.status === "completed") return gagal("Pesanan sudah selesai.");
-  const lama = transaksi.url_bukti_bayar;
-  const path = await unggahBerkas(supabase, "payment-proofs", sesi.id, file);
-  const { error } = await supabase.rpc("kirim_bukti_bayar", { p_id: id, p_path: path });
-  if (error) {
-    await hapusPathPunyaku(supabase, "payment-proofs", sesi.id, [path]);
-    return gagal("Bukti bayar tidak dapat dikirim.");
-  }
-  if (lama && lama !== path) {
-    await hapusPathPunyaku(supabase, "payment-proofs", sesi.id, [lama]);
-  }
-  segarkan();
-  return sukses(transaksi.status === "payment_uploaded" ? "Bukti bayar diganti." : "Bukti bayar terkirim.");
-}
-
 /* Pengajuan teknisi */
 
 export async function ajukanTeknisi(_sebelumnya: KeadaanForm, data: FormData): Promise<ActionResult> {
@@ -300,6 +362,12 @@ export async function ajukanTeknisi(_sebelumnya: KeadaanForm, data: FormData): P
   else {
     const errorFile = galatBerkas(file, jenis === "video" ? ATURAN_VIDEO : ATURAN_GAMBAR);
     if (errorFile) kolom.berkas = errorFile;
+    else if (jenis === "foto") {
+      const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+      if (!tandaTanganGambarSesuaiMime(file.type, header)) {
+        kolom.berkas = "Isi foto tidak sesuai format. Unggah file JPG, PNG, atau WebP yang valid.";
+      }
+    }
   }
   if (data.get("pernyataan") !== "on") kolom.pernyataan = "Centang pernyataan ini untuk melanjutkan.";
   if (Object.keys(kolom).length) return gagal("Periksa kolom yang ditandai.", kolom);
@@ -317,7 +385,15 @@ export async function ajukanTeknisi(_sebelumnya: KeadaanForm, data: FormData): P
   if (terbaru?.cooldown_sampai && terbaru.cooldown_sampai > sekarangIso()) {
     return gagal(`Kamu boleh mengajukan lagi setelah masa tunggu ${COOLDOWN_HARI} hari berakhir.`);
   }
-  const path = await unggahBerkas(supabase, "technician-evidence", sesi.id, file!);
+  let path: string;
+  try {
+    path = await unggahBerkas(supabase, "technician-evidence", sesi.id, file!);
+  } catch (error) {
+    console.error("Unggah bukti teknisi gagal:", error);
+    return gagal("Berkas gagal diunggah. Periksa koneksi lalu coba lagi.", {
+      berkas: "Berkas gagal diunggah. Periksa koneksi lalu coba lagi.",
+    });
+  }
   const { error } = await supabase.rpc("ajukan_teknisi", {
     p_url_bukti: path,
     p_jenis_bukti: jenis,
@@ -327,6 +403,36 @@ export async function ajukanTeknisi(_sebelumnya: KeadaanForm, data: FormData): P
     return gagal("Pengajuan tidak dapat dikirim.");
   }
   segarkan();
+  return sukses("Pengajuan terkirim. Moderator akan meninjaunya.");
+}
+
+export async function ajukanTeknisiDenganTautan(
+  _sebelumnya: KeadaanForm,
+  data: FormData,
+): Promise<ActionResult> {
+  await requireRole("anggota");
+  const url = teks(data, "url_bukti");
+  const errorUrl = galatUrlBukti(url);
+  if (errorUrl) return gagal("Periksa URL bukti atau portofolio.", { url_bukti: errorUrl });
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("ajukan_teknisi", {
+    p_url_bukti: url,
+    p_jenis_bukti: "tautan",
+  });
+
+  if (error) {
+    const pesan = error.message.toLowerCase();
+    if (pesan.includes("masih ada pengajuan")) {
+      return gagal("Pengajuanmu masih ditinjau.");
+    }
+    if (pesan.includes("masa tunggu")) {
+      return gagal("Kamu belum dapat mengajukan lagi karena masa tunggu masih berlaku.");
+    }
+    return gagal("Pengajuan teknisi gagal dikirim. Silakan coba lagi.");
+  }
+
+  segarkan("/[locale]/moderator/pengajuan");
   return sukses("Pengajuan terkirim. Moderator akan meninjaunya.");
 }
 
@@ -432,6 +538,7 @@ export async function gantiPasswordSaya(_sebelumnya: KeadaanForm, data: FormData
 /* Tutorial teknisi */
 
 interface LangkahInput {
+  judul: string;
   teks: string;
   foto_tetap?: string;
 }
@@ -456,13 +563,19 @@ export async function simpanTutorial(
       if (
         !item ||
         typeof item !== "object" ||
+        !("judul" in item) ||
+        typeof item.judul !== "string" ||
         !("teks" in item) ||
         typeof item.teks !== "string" ||
         ("foto_tetap" in item && typeof item.foto_tetap !== "string")
       ) {
         throw new Error("Format langkah tidak valid.");
       }
-      return { teks: item.teks, foto_tetap: "foto_tetap" in item ? item.foto_tetap : "" };
+      return {
+        judul: item.judul,
+        teks: item.teks,
+        foto_tetap: "foto_tetap" in item ? item.foto_tetap : "",
+      };
     });
   } catch {
     return gagal("Data langkah tidak valid.");
@@ -475,7 +588,17 @@ export async function simpanTutorial(
   if (!["mudah", "sedang", "sulit"].includes(tingkat)) kolom.tingkat = "Pilih tingkat kesulitan.";
   if (!["15_menit", "30_menit", "1_jam", "2_jam", "lebih_2_jam"].includes(waktu)) kolom.waktu = "Pilih estimasi waktu.";
   if (!alat.length) kolom.alat = "Tambahkan minimal satu alat atau bahan.";
-  if (!langkah.length || langkah.some((item) => !item.teks.trim())) kolom.langkah = "Isi langkah tidak boleh kosong.";
+  if (
+    !langkah.length ||
+    langkah.some((item) =>
+      !item.judul.trim() ||
+      item.judul.trim().length > 120 ||
+      !item.teks.trim() ||
+      item.teks.trim().length > 1000
+    )
+  ) {
+    kolom.langkah = "Isi judul dan deskripsi setiap langkah. Judul maksimal 120 karakter, deskripsi maksimal 1000 karakter.";
+  }
   if (peringatan.length > 1000) kolom.peringatan = "Maksimal 1000 karakter.";
   if (Object.keys(kolom).length) return gagal("Periksa kolom yang ditandai.", kolom);
 
@@ -532,6 +655,7 @@ export async function simpanTutorial(
       uploaded[index] || (item.foto_tetap ? pathDariUrlPublik("tutorial-media", item.foto_tetap) : ""),
   );
   const rpcLangkah = langkah.map((item, index) => ({
+    judul: item.judul.trim(),
     deskripsi: item.teks.trim(),
     url_gambar: gambarTersimpan[index] || null,
   }));

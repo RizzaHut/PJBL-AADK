@@ -43,7 +43,12 @@ export function JadiTeknisiView({ d }: { d: DataJadiTeknisi }) {
                     label: "Bukti",
                     nilai: (
                       <>
-                        {terbaru.jenis_bukti === "video" ? "Video" : "Foto"} ·{" "}
+                        {terbaru.jenis_bukti === "tautan"
+                          ? "Tautan"
+                          : terbaru.jenis_bukti === "video"
+                            ? "Video"
+                            : "Foto"}{" "}
+                        ·{" "}
                         <span className="mono">{terbaru.nama_berkas}</span>
                       </>
                     ),

@@ -1,8 +1,9 @@
+import Image from "next/image";
 import { Badge } from "@/components/dashboard/ui/Badge";
 import { Icon } from "@/components/dashboard/ui/Icon";
 import type { NamaIkon } from "@/components/dashboard/ui/icons";
 import { Link } from "@/i18n/navigation";
-import { angka, inisial, tanggal, tanggalPanjang } from "@/lib/format";
+import { angka, tanggal, tanggalPanjang } from "@/lib/format";
 import type { RangkumanProfil as Data } from "@/lib/queries/profil";
 
 function Kartu({ ikon, nada, label, nilai, teks }: { ikon: NamaIkon; nada?: "o"; label: string; nilai: React.ReactNode; teks?: boolean }) {
@@ -52,7 +53,16 @@ export function RangkumanProfil({ d, hariIni }: { d: Data; hariIni: string }) {
   return (
     <>
       <div className="card card-pad prof">
-        <span className="prof-av">{me.pfp_url ? "" : inisial(me.username)}</span>
+        {me.pfp_url ? (
+          <Image
+            className="prof-photo"
+            src={me.pfp_url}
+            alt={`Foto profil ${me.username}`}
+            width={80}
+            height={80}
+            sizes="80px"
+          />
+        ) : null}
         <div className="prof-main">
           <div className="prof-name">
             {me.username}
@@ -108,7 +118,7 @@ export function RangkumanProfil({ d, hariIni }: { d: Data; hariIni: string }) {
 
       <div className="todo2" style={{ marginTop: 14 }}>
         <div className="todo2-h">Perlu tindakan</div>
-        <div className="todo2-b">
+        <div className="todo2-b single-action">
           {teknisi ? (
             <Baris href="/profil/tutorial/baru" ikon="plus" judul="Tulis tutorial baru" detail="Bagikan panduan perbaikan terbaru" jumlah="Mulai" nol />
           ) : (
