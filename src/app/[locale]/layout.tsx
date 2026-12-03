@@ -3,7 +3,20 @@ import { getMessages, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { locales } from "@/i18n/config";
 import type { Metadata } from "next";
+import { Outfit, Tiny5 } from "next/font/google";
 import "../globals.css";
+
+const outfit = Outfit({
+  subsets: ["latin"],
+  variable: "--font-outfit-loaded",
+  display: "swap",
+});
+const pixel5 = Tiny5({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-pixel5-loaded",
+  display: "swap",
+});
 
 export async function generateMetadata({
   params,
@@ -51,7 +64,7 @@ export default async function LocaleLayout({
   const messages = await getMessages({ locale });
 
   return (
-    <html lang={locale}>
+    <html lang={locale} className={`${outfit.variable} ${pixel5.variable}`}>
       <body>
         <NextIntlClientProvider locale={locale} messages={messages}>
           {children}

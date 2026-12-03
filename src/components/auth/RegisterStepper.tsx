@@ -22,7 +22,7 @@ export default function RegisterStepper({
             key={step}
           >
             <span
-              className={`grid size-[1.45rem] place-items-center rounded-[2px] border border-[#111] bg-white font-['Tiny5',monospace] text-[0.95rem] leading-none ${
+              className={`grid size-[1.45rem] place-items-center rounded-[2px] border border-[#111] bg-white font-pixel5 text-[0.95rem] leading-none ${
                 step < currentStep
                   ? "bg-[#91bc79]"
                   : step === currentStep

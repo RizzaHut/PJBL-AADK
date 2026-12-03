@@ -39,7 +39,7 @@ export default function Button({
   ...rest
 }: ButtonProps) {
   const classes = [
-    "inline-flex min-h-6 min-w-6 items-center justify-center gap-2 rounded-[5px] border-2 border-black font-[var(--font-system)] font-bold whitespace-nowrap select-none transition-[background-color,border-color,transform,opacity] duration-[120ms] ease-in-out active:translate-y-px disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-[0.45]",
+    "inline-flex min-h-6 min-w-6 items-center justify-center gap-2 rounded-[5px] border-2 border-black font-[var(--font-outfit)] font-bold whitespace-nowrap select-none transition-[background-color,border-color,transform,opacity] duration-[120ms] ease-in-out active:translate-y-px disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-[0.45]",
     sizeStyles[size],
     variantStyles[variant],
     fullWidth ? "w-full" : "",

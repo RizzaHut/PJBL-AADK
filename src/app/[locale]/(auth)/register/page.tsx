@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
-import { Outfit } from "next/font/google";
 import Image from "next/image";
 import { useRouter } from "@/i18n/navigation";
 import Button from "@/components/Button";
@@ -14,12 +13,6 @@ import TechnicianBenefits from "@/components/auth/TechnicianBenefits";
 import type { RegisterStep } from "@/components/auth/RegisterStepper";
 import { signUp } from "@/lib/mutations/auth";
 import { createClient } from "@/lib/supabase/client";
-
-const outfit = Outfit({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  display: "swap",
-});
 
 const iconPath = "/assets/Icons/";
 const maxAvatarSize = 5 * 1024 * 1024;
@@ -194,7 +187,7 @@ export default function RegisterPage() {
 
   return (
     <main
-      className={`${outfit.className} min-h-screen bg-white px-6 pt-8 pb-16 max-[600px]:px-4`}
+      className="min-h-screen bg-white px-6 pt-8 pb-16 max-[600px]:px-4"
     >
       <div className="w-fit select-none" aria-label="AADK">
         <Image
@@ -213,7 +206,7 @@ export default function RegisterPage() {
               <h1
                 ref={stepHeadingRef}
                 tabIndex={-1}
-                className="font-[var(--font-outfit)] text-[clamp(1.55rem,3vw,2.1rem)] leading-[1.15] font-bold"
+                className="font-[var(--font-outfit)] text-[clamp(1.55rem,3vw,2.1rem)] leading-[1.15] font-bold normal-case"
               >
                 {t("step1Title")}
               </h1>
@@ -277,7 +270,7 @@ export default function RegisterPage() {
                 type="submit"
                 variant="orange"
                 size="md"
-                className="!h-11 !min-h-11 !min-w-11 !rounded-[2px] !p-0 font-['Tiny5',monospace] text-[1.35rem] leading-none"
+                className="!h-11 !min-h-11 !min-w-11 !rounded-[2px] !p-0 font-pixel5 text-[1.35rem] leading-none"
                 aria-label={t("nextStep")}
               >
                 <Image
@@ -302,7 +295,7 @@ export default function RegisterPage() {
               <h1
                 ref={stepHeadingRef}
                 tabIndex={-1}
-                className="font-[var(--font-outfit)] text-[clamp(1.55rem,3vw,2.1rem)] leading-[1.15] font-bold"
+                className="font-[var(--font-outfit)] text-[clamp(1.55rem,3vw,2.1rem)] leading-[1.15] font-bold normal-case"
               >
                 {t("step2Title")}
               </h1>
@@ -335,7 +328,7 @@ export default function RegisterPage() {
                 type="submit"
                 variant="orange"
                 size="md"
-                className="!h-11 !min-h-11 !min-w-11 !rounded-[2px] !p-0 font-['Tiny5',monospace] text-[1.35rem] leading-none"
+                className="!h-11 !min-h-11 !min-w-11 !rounded-[2px] !p-0 font-pixel5 text-[1.35rem] leading-none"
                 disabled={isSubmitting}
                 aria-label={t("nextStep")}
               >
@@ -366,7 +359,7 @@ export default function RegisterPage() {
               <h1
                 ref={stepHeadingRef}
                 tabIndex={-1}
-                className="font-[var(--font-outfit)] text-[clamp(1.45rem,2.6vw,1.8rem)] leading-[1.15] font-bold"
+                className="font-[var(--font-outfit)] text-[clamp(1.45rem,2.6vw,1.8rem)] leading-[1.15] font-bold normal-case"
               >
                 {t("step3Title")}
               </h1>

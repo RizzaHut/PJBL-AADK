@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
-import { Outfit, Tiny5 } from "next/font/google";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import PixelBorder from "@/components/shared/borders/PixelBorder";
@@ -13,17 +12,6 @@ import type { ConsoleCatalogItem } from "@/lib/queries/content";
 import SharedConsoleCard from "@/components/shared/cards/ConsoleCard";
 import ConsoleFilterSidebar from "@/components/consoles/ConsoleFilterSidebar";
 import Pagination from "@/components/shared/controls/Pagination";
-
-const tiny5 = Tiny5({
-  weight: "400",
-  subsets: ["latin"],
-  variable: "--font-tiny5",
-});
-const outfit = Outfit({
-  weight: ["400", "500", "600", "700", "800"],
-  subsets: ["latin"],
-  variable: "--font-outfit",
-});
 
 interface ConsoleCatalogViewProps {
   consoles: ConsoleCatalogItem[];
@@ -104,12 +92,12 @@ export default function ConsoleCatalogView({
 
   return (
     <main
-      className={`${tiny5.variable} ${outfit.variable} min-h-screen bg-white font-['Outfit',sans-serif] text-black`}
+      className="min-h-screen bg-white font-['Outfit',sans-serif] text-black"
     >
       <section className="relative min-h-115 overflow-hidden bg-[#82c3f8] px-4 pb-12 pt-4 sm:min-h-130 sm:px-6 sm:pb-16 sm:pt-6">
         <Navbar floating />
         <div className="mx-auto flex max-w-5xl flex-col items-center justify-center pt-28 text-center sm:pt-32">
-          <h1 className="font-['Tiny5',monospace] text-7xl leading-none tracking-[0.08em] text-[#0876c9] drop-shadow-[5px_5px_0_#000] sm:text-9xl">
+          <h1 className="font-pixel5 text-7xl leading-none tracking-[0.08em] text-[#0876c9] drop-shadow-[5px_5px_0_#000] sm:text-9xl">
             {t("title")}
           </h1>
           <label className="mt-12 flex w-full max-w-140 items-center gap-3 rounded-md border-2 border-black bg-white px-4 py-3 text-left shadow-[2px_2px_0_#000]">

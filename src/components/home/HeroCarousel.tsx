@@ -55,12 +55,12 @@ export default function HeroCarousel({
           {/* AADK Pixel Logo with 3D Shadow */}
           <div className="relative select-none shrink-0">
             <span
-              className="font-['Tiny5',monospace] text-8xl sm:text-9xl md:text-[145px] font-normal leading-none tracking-tight block text-black translate-x-1.25 translate-y-1.25 sm:translate-x-1.5 sm:translate-y-1.5"
+              className="font-pixel5 text-8xl sm:text-9xl md:text-[145px] font-normal leading-none tracking-tight block text-black translate-x-1.25 translate-y-1.25 sm:translate-x-1.5 sm:translate-y-1.5"
               aria-hidden="true"
             >
               AADK
             </span>
-            <span className="font-['Tiny5',monospace] text-8xl sm:text-9xl md:text-[145px] font-normal leading-none tracking-tight block text-[#0876c9] absolute inset-0">
+            <span className="font-pixel5 text-8xl sm:text-9xl md:text-[145px] font-normal leading-none tracking-tight block text-[#0876c9] absolute inset-0">
               AADK
             </span>
           </div>

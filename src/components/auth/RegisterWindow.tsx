@@ -17,7 +17,7 @@ export default function RegisterWindow({
       className="mx-auto mt-10 w-full max-w-[760px] border border-black bg-[#edf3ff] max-[600px]:mt-8"
       aria-labelledby="register-window-title"
     >
-      <div className="flex min-h-10 items-center gap-3 border-b border-black bg-[#b8cef6] px-5 py-2 font-[var(--font-system)] text-[0.95rem] text-[#27334b]">
+      <div className="flex min-h-10 items-center gap-3 border-b border-black bg-[#b8cef6] px-5 py-2 font-[var(--font-outfit)] text-[0.95rem] text-[#27334b]">
         <span className="h-5 w-5 shrink-0 bg-[#0877c9]" aria-hidden="true" />
         {showStageLabel && (
           <span id="register-window-title">Tahap {currentStep}</span>

@@ -55,14 +55,14 @@ export default function FounderCard({
 
       <div className={imageFirst ? "lg:order-last" : "lg:order-first"}>
         <p
-          className={`inline-block px-4 py-1 font-['Tiny5',monospace] text-xl uppercase tracking-[0.22em] text-white sm:text-2xl ${accentClassName}`}
+          className={`inline-block px-4 py-1 font-pixel5 text-xl tracking-[0.22em] text-white sm:text-2xl ${accentClassName}`}
         >
           {name}
         </p>
         <p className="mt-6 max-w-xl text-sm leading-relaxed text-black/85 sm:text-base">
           {description}
         </p>
-        <p className="mt-4 font-['Tiny5',monospace] text-sm uppercase tracking-[0.14em] text-black/60">
+        <p className="mt-4 font-pixel5 text-sm tracking-[0.14em] text-black/60">
           {role}
         </p>
       </div>

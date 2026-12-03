@@ -101,8 +101,8 @@ export default function Navbar({
     <header
       className={`z-50 select-none ${
         floating
-          ? "relative sm:absolute top-4 sm:top-6 right-4 sm:right-8"
-          : "relative w-full"
+          ? "fixed top-4 sm:top-6 right-4 sm:right-8"
+          : "sticky top-0 w-full"
       } ${className}`}
       role="banner"
     >
@@ -115,7 +115,7 @@ export default function Navbar({
 
         {/* Navbar Inner Box */}
         <nav
-          className="relative flex items-center h-9.5 sm:h-10 px-2 sm:px-3 bg-white border-[1.5px] border-black rounded-sm"
+          className="relative flex items-center h-9.5 sm:h-10 px-0.5 sm:px-3 bg-white border-[1.5px] border-black rounded-sm"
           aria-label={t("main")}
         >
           <ul
@@ -128,14 +128,14 @@ export default function Navbar({
                 <React.Fragment key={href}>
                   {index > 0 && (
                     <span
-                      className="w-px h-3.5 bg-[#cfcfcf] mx-1 sm:mx-2"
+                      className="w-px h-3.5 bg-[#cfcfcf] mx-0 sm:mx-2"
                       aria-hidden="true"
                     />
                   )}
                   <li className="h-full flex items-center">
                     <Link
                       href={href}
-                      className={`px-2 sm:px-3 py-1 font-['Outfit',sans-serif] text-xs sm:text-[13px] font-medium transition-colors ${
+                      className={`whitespace-nowrap px-1 sm:px-3 py-1 font-['Outfit',sans-serif] text-xs sm:text-[13px] font-medium transition-colors ${
                         active
                           ? "text-black font-bold"
                           : "text-black/80 hover:text-black hover:underline"
@@ -150,11 +150,11 @@ export default function Navbar({
             })}
           </ul>
 
-          <LanguageSwitcher className="ml-2 h-6 border border-black rounded-[3px] bg-white px-1 text-[11px] font-semibold" />
+          <LanguageSwitcher className="ml-0 sm:ml-2 h-6 border border-black rounded-[3px] bg-white px-1 text-[11px] font-semibold" />
 
           {/* Vertical Divider before Avatar */}
           <span
-            className="w-px h-3.5 bg-[#cfcfcf] mx-1 sm:mx-2"
+            className="w-px h-3.5 bg-[#cfcfcf] mx-0 sm:mx-2"
             aria-hidden="true"
           />
 

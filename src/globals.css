@@ -37,10 +37,9 @@
     --color-gray-200: #e4e4e4;
 
     /* Typography */
-    --font-pixel: "Tiny5", monospace;
-    --font-outfit: "Outfit", sans-serif;
-    --font-system: "Tahoma", "Arial", sans-serif;
-    --font-mono: "Courier New", monospace;
+    --font-pixel5: var(--font-pixel5-loaded), var(--font-outfit);
+    --font-outfit: var(--font-outfit-loaded), sans-serif;
+    --d-font-sans: var(--font-outfit);
 
     /* Spacing scale (base 8px) */
     --space-1: 0.25rem; /*  4px */
@@ -108,8 +107,8 @@
 
   body {
     margin: 0;
-    font-family: var(--font-system);
-    font-size: 0.875rem; /* 14px Tahoma default */
+    font-family: var(--font-outfit);
+    font-size: 0.875rem;
     line-height: 1.6;
     color: var(--color-text-primary);
     background-color: var(--color-surface);
@@ -158,7 +157,8 @@
   h5,
   h6 {
     margin: 0;
-    font-family: var(--font-pixel);
+    font-family: var(--font-pixel5);
+    text-transform: uppercase;
     text-wrap: balance;
   }
 
@@ -195,6 +195,13 @@
 
   p {
     margin: 0;
+  }
+}
+
+@layer components {
+  .font-pixel5 {
+    font-family: var(--font-pixel5);
+    text-transform: uppercase;
   }
 }
 
@@ -260,7 +267,7 @@ dialog.forum-report-dialog::backdrop {
       min-height: 100vh;
       background: #fff;
       color: #0b0b0b;
-      font-family: Outfit, Arial, sans-serif;
+      font-family: var(--font-outfit);
     }
 
     .page-loading__nav {

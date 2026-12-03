@@ -25,7 +25,7 @@ type DashedInputProps = DashedInputBaseProps &
   );
 
 const inputClassName =
-  "w-full rounded-[4px] border-2 border-dashed border-[#808080] bg-white px-3 py-2 font-[var(--font-system)] text-[0.8125rem] text-[#0b0b0b] outline-none transition-colors hover:border-[#0a3d8a] focus-visible:border-[#0a3d8a] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0a3d8a] user-invalid:border-[#cc3300]";
+  "w-full rounded-[4px] border-2 border-dashed border-[#808080] bg-white px-3 py-2 font-[var(--font-outfit)] text-[0.8125rem] text-[#0b0b0b] outline-none transition-colors hover:border-[#0a3d8a] focus-visible:border-[#0a3d8a] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0a3d8a] user-invalid:border-[#cc3300]";
 
 export function DashedInput({
   label,
@@ -45,7 +45,7 @@ export function DashedInput({
       {label && (
         <label
           htmlFor={id}
-          className="font-[var(--font-system)] text-[0.8125rem] font-bold text-[#0b0b0b]"
+          className="font-[var(--font-outfit)] text-[0.8125rem] font-bold text-[#0b0b0b]"
         >
           {label}
         </label>
@@ -219,7 +219,7 @@ export function DashedUploadBox({
           ) : (
             <div className="flex flex-col items-center gap-2 p-4 text-center text-[#808080]">
               <CameraIcon />
-              <span className="font-[var(--font-system)] text-xs leading-[1.4]">
+              <span className="font-[var(--font-outfit)] text-xs leading-[1.4]">
                 {label}
               </span>
             </div>
@@ -242,7 +242,7 @@ export function DashedUploadBox({
 
   return (
     <div className={`flex flex-col gap-2 ${className}`.trim()}>
-      <p className="font-[var(--font-system)] text-[0.8125rem] font-bold text-[#0b0b0b]">
+      <p className="font-[var(--font-outfit)] text-[0.8125rem] font-bold text-[#0b0b0b]">
         {label}
       </p>
 
@@ -276,7 +276,7 @@ export function DashedUploadBox({
 
       {maxFiles && (
         <p
-          className="font-mono text-xs text-[#808080]"
+          className="font-['Outfit',sans-serif] text-xs text-[#808080]"
           aria-live="polite"
         >
           {previewUrls.length} / {maxFiles} foto

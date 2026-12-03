@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
-import { Outfit, Tiny5 } from "next/font/google";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import GlitchFrame from "@/components/shared/borders/GlitchFrame";
@@ -13,20 +12,9 @@ import ConsoleModelCarousel from "@/components/console/ConsoleModelCarousel";
 import TutorialCard from "@/components/shared/cards/TutorialCard";
 import type { ConsoleDetail } from "@/lib/console-data";
 
-const tiny5 = Tiny5({
-  weight: "400",
-  subsets: ["latin"],
-  variable: "--font-tiny5",
-});
-const outfit = Outfit({
-  weight: ["400", "500", "600", "700", "800"],
-  subsets: ["latin"],
-  variable: "--font-outfit",
-});
-
 function SectionHeading({ children }: { children: ReactNode }) {
   return (
-    <h2 className="border-b-2 border-black pb-2 font-['Tiny5',monospace] text-2xl uppercase tracking-[0.08em] sm:text-3xl">
+    <h2 className="border-b-2 border-black pb-2 font-pixel5 text-2xl tracking-[0.08em] sm:text-3xl">
       {children}
     </h2>
   );
@@ -47,11 +35,11 @@ export default function ConsoleDetailView({
   if (!consoleDetail) {
     return (
       <main
-        className={`${outfit.variable} min-h-screen bg-[#eef1ff] px-4 py-8 font-['Outfit',sans-serif] text-black`}
+        className="min-h-screen bg-[#eef1ff] px-4 py-8 font-['Outfit',sans-serif] text-black"
       >
         <Navbar floating={false} />
         <section className="mx-auto max-w-3xl py-24 text-center">
-          <p className="font-['Tiny5',monospace] text-7xl text-[#0876c9] drop-shadow-[4px_4px_0_#000]">
+          <p className="font-pixel5 text-7xl text-[#0876c9] drop-shadow-[4px_4px_0_#000]">
             404
           </p>
           <h1 className="mt-5 text-3xl font-bold">{t("notFoundTitle")}</h1>
@@ -69,7 +57,7 @@ export default function ConsoleDetailView({
 
   return (
     <main
-      className={`${tiny5.variable} ${outfit.variable} min-h-screen bg-[#eef1ff] font-['Outfit',sans-serif] text-black`}
+      className="min-h-screen bg-[#eef1ff] font-['Outfit',sans-serif] text-black"
     >
       <section className="relative overflow-visible bg-[#eef1ff] px-2 pb-10 pt-2 sm:px-4 sm:pb-12 sm:pt-3">
         <Navbar floating />
@@ -84,7 +72,7 @@ export default function ConsoleDetailView({
               />
             ) : (
               <div className="mx-auto grid min-h-64 max-w-6xl place-items-center border-2 border-black bg-[#d9e8f7] px-6 text-center sm:min-h-96">
-                <p className="font-['Tiny5',monospace] text-3xl text-[#0876c9] sm:text-5xl">
+                <p className="font-pixel5 text-3xl text-[#0876c9] sm:text-5xl">
                   {consoleDetail.name}
                 </p>
               </div>

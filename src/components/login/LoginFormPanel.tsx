@@ -3,17 +3,9 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
-import { Outfit } from "next/font/google";
 import { createClient } from "@/lib/supabase/client";
 import { masuk } from "@/lib/actions/auth";
-
-const outfit = Outfit({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  display: "swap",
-});
-
-type TujuanSetelahMasuk = "/profil/jadi-teknisi";
+import type { LoginDestination } from "@/lib/auth/login-destination";
 
 const getStaffDashboardPath = (role?: string | null): "/" | "/admin" | "/moderator" => {
   if (role === "super_admin") return "/admin";
@@ -24,7 +16,7 @@ const getStaffDashboardPath = (role?: string | null): "/" | "/admin" | "/moderat
 export function LoginFormPanel({
   tujuanSetelahMasuk,
 }: {
-  tujuanSetelahMasuk?: TujuanSetelahMasuk;
+  tujuanSetelahMasuk?: LoginDestination;
 }) {
   const router = useRouter();
   const t = useTranslations("auth.login");
@@ -108,10 +100,7 @@ export function LoginFormPanel({
   return (
     <section className="flex flex-1 flex-col items-start justify-center px-[8vw] py-14 md:py-0">
       <div className="w-full max-w-140">
-        <h2
-          className={`${outfit.className} mb-10 text-4xl font-bold leading-tight text-black md:text-[44px] md:leading-tight`}
-          style={{ fontFamily: '"Outfit", sans-serif' }}
-        >
+        <h2 className="mb-10 text-4xl font-bold leading-tight text-black md:text-[44px] md:leading-tight">
           {t("welcome")}
         </h2>
 

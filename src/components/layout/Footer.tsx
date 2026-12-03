@@ -41,12 +41,12 @@ export default function Footer({ className = "" }: FooterProps) {
           <div className="flex flex-col">
             <div className="relative select-none mb-3">
               <span
-                className="font-['Tiny5',monospace] text-6xl sm:text-7xl font-normal leading-none block text-black translate-x-0.75 translate-y-0.75"
+                className="font-pixel5 text-6xl sm:text-7xl font-normal leading-none block text-black translate-x-0.75 translate-y-0.75"
                 aria-hidden="true"
               >
                 AADK
               </span>
-              <span className="font-['Tiny5',monospace] text-6xl sm:text-7xl font-normal leading-none block text-[#0876c9] absolute inset-0">
+              <span className="font-pixel5 text-6xl sm:text-7xl font-normal leading-none block text-[#0876c9] absolute inset-0">
                 AADK
               </span>
             </div>
