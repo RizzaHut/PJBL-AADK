@@ -4,9 +4,12 @@ import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import {
+  isLoginDestination,
+  type LoginDestination,
+} from "@/lib/auth/login-destination";
 
-type TujuanMasuk = "/" | "/admin" | "/moderator" | "/profil/jadi-teknisi";
-type TujuanSetelahMasuk = "/profil/jadi-teknisi" | undefined;
+type TujuanMasuk = "/" | "/admin" | "/moderator" | LoginDestination;
 
 type HasilMasuk =
   | { ok: true; tujuan: TujuanMasuk }
@@ -18,13 +21,16 @@ type HasilMasuk =
 export async function masuk(
   username: string,
   password: string,
-  tujuanSetelahMasuk?: TujuanSetelahMasuk,
+  tujuanSetelahMasuk?: unknown,
 ): Promise<HasilMasuk> {
   if (typeof username !== "string" || typeof password !== "string") {
     return { ok: false, alasan: "kredensial" };
   }
 
   const identitas = username.trim();
+  const tujuan = isLoginDestination(tujuanSetelahMasuk)
+    ? tujuanSetelahMasuk
+    : undefined;
   if (!identitas || !password || identitas.length > 254 || password.length > 1024) {
     return { ok: false, alasan: "kredensial" };
   }
@@ -77,7 +83,7 @@ export async function masuk(
 
     if (errorStaf) throw errorStaf;
 
-    if (!staf && tujuanSetelahMasuk === "/profil/jadi-teknisi") {
+    if (!staf && tujuan) {
       const { data: pengguna, error: errorPengguna } = await admin
         .from("pengguna")
         .select("peran")
@@ -85,8 +91,12 @@ export async function masuk(
         .maybeSingle();
 
       if (errorPengguna) throw errorPengguna;
-      if (pengguna?.peran === "anggota") {
-        return { ok: true, tujuan: tujuanSetelahMasuk };
+      const bolehMelanjutkan =
+        tujuan === "/profil/jadi-teknisi"
+          ? pengguna?.peran === "anggota"
+          : pengguna?.peran === "anggota" || pengguna?.peran === "teknisi";
+      if (bolehMelanjutkan) {
+        return { ok: true, tujuan };
       }
     }
 

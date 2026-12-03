@@ -16,6 +16,7 @@ export const getSesi = cache(async (): Promise<Sesi | null> => {
     data: { user },
     error: errorAuth,
   } = await supabase.auth.getUser();
+  if (errorAuth?.name === "AuthSessionMissingError") return null;
   if (errorAuth) throw errorAuth;
   if (!user) return null;
 
