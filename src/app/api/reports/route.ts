@@ -6,6 +6,7 @@ const ALLOWED_TARGET_TYPES = new Set([
   "postingan_forum",
   "komentar_forum",
   "komentar_tutorial",
+  "tutorial",
 ]);
 
 export async function POST(request: NextRequest) {

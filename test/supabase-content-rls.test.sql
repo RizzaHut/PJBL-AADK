@@ -35,6 +35,35 @@ declare
   v_topic public.tag_topik;
   v_console uuid;
 begin
+  if not exists (
+    select 1
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'konsol'
+      and column_name = 'url_gambar_kartu'
+  ) or not exists (
+    select 1
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'konsol'
+      and column_name = 'url_gambar_banner'
+  ) then
+    raise exception 'Console card and detail banner image fields must be separate';
+  end if;
+  insert into content_test_results values ('console_card_and_detail_images_are_separate', true);
+
+  if not exists (
+    select 1
+    from pg_policies
+    where schemaname = 'storage'
+      and tablename = 'objects'
+      and policyname = 'listing_photos_delete_super_admin'
+      and cmd = 'DELETE'
+  ) then
+    raise exception 'Super admin listing image cleanup policy is missing';
+  end if;
+  insert into content_test_results values ('super_admin_can_delete_listing_images', true);
+
   if exists (
     select 1 from auth.users
     where id in (v_technician, v_member_a, v_member_b, v_moderator)
@@ -545,6 +574,7 @@ do $$
 declare
   v_tutorial uuid;
   v_member uuid;
+  v_report uuid;
   v_affected integer;
 begin
   select created_tutorial_id, member_a_id
@@ -576,6 +606,22 @@ begin
   insert into public.baca_tutorial (pengguna_id, tutorial_id)
   values (v_member, v_tutorial);
   insert into content_test_results values ('member_comments_and_reads_tutorial', true);
+
+  v_report := public.buat_laporan(
+    'tutorial',
+    (select other_tutorial_id from content_test_context),
+    'fixture tutorial report'
+  );
+  if not exists (
+    select 1 from public.laporan
+    where id = v_report
+      and target_type = 'tutorial'
+      and target_id = (select other_tutorial_id from content_test_context)
+      and terlapor_id = (select member_b_id from content_test_context)
+  ) then
+    raise exception 'Member tutorial report did not preserve its content snapshot';
+  end if;
+  insert into content_test_results values ('member_can_report_another_users_tutorial', true);
 end;
 $$;
 
@@ -594,6 +640,28 @@ declare
   v_comment uuid := '00000000-0000-4000-8000-000000000207';
   v_affected integer;
 begin
+  perform public.tangani_laporan(
+    'tutorial',
+    (select other_tutorial_id from content_test_context),
+    true,
+    null
+  );
+  if not exists (
+    select 1 from public.laporan
+    where target_type = 'tutorial'
+      and target_id = (select other_tutorial_id from content_test_context)
+      and status = 'reviewed'
+  ) or exists (
+    select 1 from public.tutorial
+    where id = (select other_tutorial_id from content_test_context)
+  ) or exists (
+    select 1 from public.langkah_tutorial
+    where tutorial_id = (select other_tutorial_id from content_test_context)
+  ) then
+    raise exception 'Moderator could not remove reported tutorial and its steps';
+  end if;
+  insert into content_test_results values ('moderator_can_remove_reported_tutorial', true);
+
   delete from public.komentar_forum where id = v_comment;
   get diagnostics v_affected = row_count;
   if v_affected <> 1 then
@@ -644,35 +712,6 @@ $$;
 
 reset role;
 
-select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000101', true);
-select set_config(
-  'request.jwt.claims',
-  '{"sub":"00000000-0000-4000-8000-000000000101","role":"authenticated"}',
-  true
-);
-set local role authenticated;
-
-do $$
-declare
-  v_tutorial uuid;
-  v_affected integer;
-begin
-  select created_tutorial_id into v_tutorial from content_test_context;
-
-  delete from public.tutorial where id = v_tutorial and penulis_id = auth.uid();
-  get diagnostics v_affected = row_count;
-  if v_affected <> 1
-     or exists (select 1 from public.langkah_tutorial where tutorial_id = v_tutorial)
-     or exists (select 1 from public.komentar_tutorial where tutorial_id = v_tutorial)
-     or exists (select 1 from public.baca_tutorial where tutorial_id = v_tutorial) then
-    raise exception 'Tutorial owner delete cascade failed';
-  end if;
-  insert into content_test_results values ('tutorial_owner_delete_cascades_related_rows', true);
-end;
-$$;
-
-reset role;
-
 select set_config('request.jwt.claim.sub', '', true);
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 set local role anon;
@@ -683,7 +722,7 @@ declare
   v_tutorial uuid;
   v_affected integer;
 begin
-  select created_post_id, other_tutorial_id
+  select created_post_id, created_tutorial_id
   into v_post, v_tutorial
   from content_test_context;
 
@@ -727,6 +766,35 @@ begin
     when insufficient_privilege then
       insert into content_test_results values ('anonymous_cannot_delete_forum_post', true);
   end;
+end;
+$$;
+
+reset role;
+
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000101', true);
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"00000000-0000-4000-8000-000000000101","role":"authenticated"}',
+  true
+);
+set local role authenticated;
+
+do $$
+declare
+  v_tutorial uuid;
+  v_affected integer;
+begin
+  select created_tutorial_id into v_tutorial from content_test_context;
+
+  delete from public.tutorial where id = v_tutorial and penulis_id = auth.uid();
+  get diagnostics v_affected = row_count;
+  if v_affected <> 1
+     or exists (select 1 from public.langkah_tutorial where tutorial_id = v_tutorial)
+     or exists (select 1 from public.komentar_tutorial where tutorial_id = v_tutorial)
+     or exists (select 1 from public.baca_tutorial where tutorial_id = v_tutorial) then
+    raise exception 'Tutorial owner delete cascade failed';
+  end if;
+  insert into content_test_results values ('tutorial_owner_delete_cascades_related_rows', true);
 end;
 $$;
 

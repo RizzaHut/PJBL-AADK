@@ -199,6 +199,7 @@ export type Database = {
           tahun_rilis: number
           tipe: Database["public"]["Enums"]["tipe_konsol"]
           url_gambar_kartu: string | null
+          url_gambar_banner: string | null
         }
         Insert: {
           deskripsi?: string | null
@@ -209,6 +210,7 @@ export type Database = {
           tahun_rilis: number
           tipe: Database["public"]["Enums"]["tipe_konsol"]
           url_gambar_kartu?: string | null
+          url_gambar_banner?: string | null
         }
         Update: {
           deskripsi?: string | null
@@ -219,6 +221,7 @@ export type Database = {
           tahun_rilis?: number
           tipe?: Database["public"]["Enums"]["tipe_konsol"]
           url_gambar_kartu?: string | null
+          url_gambar_banner?: string | null
         }
         Relationships: []
       }
@@ -537,6 +540,7 @@ export type Database = {
         Row: {
           dibuat_pada: string
           diperbarui_pada: string
+          deskripsi_gambar: string[]
           gambar: string[]
           id: string
           isi: string
@@ -547,6 +551,7 @@ export type Database = {
         Insert: {
           dibuat_pada?: string
           diperbarui_pada?: string
+          deskripsi_gambar?: string[]
           gambar?: string[]
           id?: string
           isi: string
@@ -557,6 +562,7 @@ export type Database = {
         Update: {
           dibuat_pada?: string
           diperbarui_pada?: string
+          deskripsi_gambar?: string[]
           gambar?: string[]
           id?: string
           isi?: string
@@ -752,6 +758,7 @@ export type Database = {
     Functions: {
       daftar_postingan_forum: {
         Args: {
+          p_hanya_gambar?: boolean
           p_limit?: number
           p_offset?: number
           p_post_ids?: string[] | null
@@ -761,6 +768,7 @@ export type Database = {
         }
         Returns: {
           dibuat_pada: string
+          deskripsi_gambar: string[]
           disukai_oleh_saya: boolean
           gambar: string[]
           id: string
@@ -807,6 +815,13 @@ export type Database = {
       profil_saya: {
         Args: never
         Returns: Database["public"]["Tables"]["pengguna"]["Row"][]
+      }
+      rangkuman_pengguna_admin: {
+        Args: never
+        Returns: {
+          anggota: number
+          teknisi: number
+        }[]
       }
       peran_pengguna_ini: {
         Args: never
@@ -873,7 +888,7 @@ export type Database = {
         | "Maintenance & Care"
         | "Service & Spare Part"
         | "General"
-      target_laporan: "postingan_forum" | "komentar_tutorial" | "komentar_forum"
+      target_laporan: "postingan_forum" | "komentar_tutorial" | "komentar_forum" | "tutorial"
       tingkat_kesulitan: "mudah" | "sedang" | "sulit"
       tipe_konsol: "home_console" | "hybrid_console" | "handheld_console"
     }
@@ -1027,6 +1042,7 @@ export const Constants = {
         "postingan_forum",
         "komentar_tutorial",
         "komentar_forum",
+        "tutorial",
       ],
       tingkat_kesulitan: ["mudah", "sedang", "sulit"],
       tipe_konsol: ["home_console", "hybrid_console", "handheld_console"],

@@ -50,7 +50,8 @@
     },
     "controls": {
       "previous": "Sebelumnya",
-      "next": "Berikutnya"
+      "next": "Berikutnya",
+      "pagination": "Navigasi halaman"
     },
     "features": {
       "guide": {
@@ -155,9 +156,15 @@
     "noWarnings": "Tidak ada peringatan khusus untuk tutorial ini.",
     "noItems": "Belum ada alat atau bahan yang dicatat.",
     "historyError": "Riwayat baca tidak dapat disimpan.",
+    "imageUnavailable": "Gambar langkah tidak dapat dimuat.",
+    "stepImageAlt": "Ilustrasi untuk langkah {number}: {title}",
     "stepFallback": "Langkah {number}",
     "noSteps": "Langkah tutorial belum tersedia.",
     "noComments": "Belum ada komentar.",
+    "commentPagesLabel": "Halaman komentar tutorial",
+    "commentPageStatus": "Halaman {page} dari {total}",
+    "newerComments": "Komentar lebih baru",
+    "olderComments": "Komentar lebih lama",
     "tipsLabel": "Tips",
     "sectionSteps": "LANGKAH-LANGKAH",
     "sectionComments": "KOMENTAR",
@@ -170,9 +177,11 @@
     "title": "FORUM",
     "srSearch": "Cari forum",
     "placeholder": "Cari topik, masalah, atau diskusi...",
-    "trending": "Trending Hari Ini",
-    "emptyTrending": "Belum ada diskusi trending.",
+    "trending": "Post Populer",
+    "emptyTrending": "Belum ada post populer.",
     "postHeading": "Post Forum",
+    "createPost": "Buat post",
+    "loginToCreatePost": "Masuk untuk membuat post",
     "count": "{count} diskusi ditemukan",
     "notFoundTitle": "Post tidak ditemukan",
     "notFoundDescription": "Coba ubah kata pencarian atau filter yang dipilih.",
@@ -203,11 +212,13 @@
     "postCard": {
       "readMore": "Baca Lebih Lanjut",
       "report": "Laporkan post",
+      "reportComment": "Laporkan komentar",
+      "reportTutorial": "Laporkan tutorial",
       "moderation": "Moderasi",
       "reportTitle": "Laporkan postingan",
+      "reportCommentTitle": "Laporkan komentar",
+      "reportTutorialTitle": "Laporkan tutorial",
       "closeReport": "Tutup formulir laporan",
-      "targetType": "Target type",
-      "targetId": "Target id",
       "reportReason": "Alasan laporan",
       "reportReasonPlaceholder": "Ceritakan detail pelanggaran yang ditemukan...",
       "reportReasonRequired": "Alasan laporan wajib diisi untuk melanjutkan.",
@@ -215,20 +226,23 @@
       "submit": "Kirim laporan",
       "submitting": "Mengirim...",
       "titleLabel": "Judul:",
+      "commentContent": "Komentar:",
+      "tutorialTitle": "Tutorial:",
       "success": "Laporan berhasil dikirim ke moderator.",
       "error": "Gagal mengirim laporan."
     },
     "postActions": {
       "like": "Suka",
-      "comments": "Komentar"
+      "comments": "Komentar",
+      "loginToLike": "Masuk untuk menyukai"
     }
   },
   "forumDetail": {
     "notFoundTitle": "Post tidak ditemukan",
     "notFoundDescription": "Diskusi yang kamu cari mungkin sudah dipindahkan.",
     "backToForum": "Kembali ke Forum",
-    "trending": "Trending Hari Ini",
-    "emptyTrending": "Belum ada diskusi trending.",
+    "trending": "Post Populer",
+    "emptyTrending": "Belum ada post populer.",
     "noComments": "Belum ada komentar.",
     "commentUser": "Kamu",
     "commentJustNow": "Baru saja",
@@ -237,7 +251,12 @@
     "submitAriaLabel": "Kirim komentar",
     "commentSuccess": "Komentar terkirim.",
     "commentError": "Komentar gagal dikirim.",
-    "historyError": "Riwayat baca tidak dapat disimpan."
+    "historyError": "Riwayat baca tidak dapat disimpan.",
+    "loginToComment": "Masuk untuk berkomentar",
+    "postImageAlt": "Gambar post forum {number}",
+    "viewFullImage": "Lihat gambar penuh",
+    "imageViewerTitle": "Gambar post forum",
+    "closeImageViewer": "Tutup tampilan gambar"
   },
   "auth": {
     "login": {

@@ -19,7 +19,8 @@ export type StatusLaporan = "pending" | "reviewed" | "dismissed";
 export type TargetLaporan =
   | "postingan_forum"
   | "komentar_tutorial"
-  | "komentar_forum";
+  | "komentar_forum"
+  | "tutorial";
 
 export type TingkatKesulitan = "mudah" | "sedang" | "sulit";
 
@@ -134,6 +135,7 @@ export interface Konsol {
   deskripsi: string;
   tahun_rilis: number;
   url_gambar_kartu: string | null;
+  url_gambar_banner?: string | null;
   jumlah_model: number;
   jumlah_tutorial: number;
 }
@@ -190,6 +192,7 @@ export interface PostSaya {
   topik: string;
   isi: string;
   gambar: string[];
+  deskripsi_gambar: string[];
   jumlah_suka: number;
   jumlah_komentar: number;
   dibuat_pada: string;

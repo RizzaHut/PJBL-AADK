@@ -50,7 +50,8 @@
     },
     "controls": {
       "previous": "Previous",
-      "next": "Next"
+      "next": "Next",
+      "pagination": "Page navigation"
     },
     "features": {
       "guide": {
@@ -155,9 +156,15 @@
     "noWarnings": "No special warnings were recorded for this tutorial.",
     "noItems": "No tools or materials have been recorded.",
     "historyError": "Reading history could not be saved.",
+    "imageUnavailable": "This step image could not be loaded.",
+    "stepImageAlt": "Illustration for step {number}: {title}",
     "stepFallback": "Step {number}",
     "noSteps": "Tutorial steps are not available yet.",
     "noComments": "No comments yet.",
+    "commentPagesLabel": "Tutorial comment pages",
+    "commentPageStatus": "Page {page} of {total}",
+    "newerComments": "Newer comments",
+    "olderComments": "Older comments",
     "tipsLabel": "Tips",
     "sectionSteps": "STEPS",
     "sectionComments": "COMMENTS",
@@ -170,9 +177,11 @@
     "title": "FORUM",
     "srSearch": "Search forum",
     "placeholder": "Search for a topic, issue, or discussion...",
-    "trending": "Trending Today",
-    "emptyTrending": "No trending discussions yet.",
+    "trending": "Popular Posts",
+    "emptyTrending": "No popular posts yet.",
     "postHeading": "Forum Posts",
+    "createPost": "Create post",
+    "loginToCreatePost": "Log in to create a post",
     "count": "{count} discussions found",
     "notFoundTitle": "Post not found",
     "notFoundDescription": "Try changing the search term or selected filters.",
@@ -203,11 +212,13 @@
     "postCard": {
       "readMore": "Read More",
       "report": "Report post",
+      "reportComment": "Report comment",
+      "reportTutorial": "Report tutorial",
       "moderation": "Moderation",
       "reportTitle": "Report post",
+      "reportCommentTitle": "Report comment",
+      "reportTutorialTitle": "Report tutorial",
       "closeReport": "Close report form",
-      "targetType": "Target type",
-      "targetId": "Target id",
       "reportReason": "Report reason",
       "reportReasonPlaceholder": "Describe the violation in detail...",
       "reportReasonRequired": "A report reason is required to continue.",
@@ -215,20 +226,23 @@
       "submit": "Send report",
       "submitting": "Sending...",
       "titleLabel": "Title:",
+      "commentContent": "Comment:",
+      "tutorialTitle": "Tutorial:",
       "success": "Report sent to the moderator successfully.",
       "error": "Failed to send report."
     },
     "postActions": {
       "like": "Like",
-      "comments": "Comments"
+      "comments": "Comments",
+      "loginToLike": "Log in to like"
     }
   },
   "forumDetail": {
     "notFoundTitle": "Post not found",
     "notFoundDescription": "The discussion you are looking for may have been moved.",
     "backToForum": "Back to Forum",
-    "trending": "Trending Today",
-    "emptyTrending": "No trending discussions yet.",
+    "trending": "Popular Posts",
+    "emptyTrending": "No popular posts yet.",
     "noComments": "No comments yet.",
     "commentUser": "You",
     "commentJustNow": "Just now",
@@ -237,7 +251,12 @@
     "submitAriaLabel": "Send comment",
     "commentSuccess": "Comment posted.",
     "commentError": "Comment could not be posted.",
-    "historyError": "Reading history could not be saved."
+    "historyError": "Reading history could not be saved.",
+    "loginToComment": "Log in to comment",
+    "postImageAlt": "Forum post image {number}",
+    "viewFullImage": "View full image",
+    "imageViewerTitle": "Forum post image",
+    "closeImageViewer": "Close image viewer"
   },
   "auth": {
     "login": {

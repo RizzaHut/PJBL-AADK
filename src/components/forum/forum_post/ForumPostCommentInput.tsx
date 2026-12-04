@@ -3,15 +3,19 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useTranslations } from "next-intl";
+import Image from "next/image";
+import { CircleUserRound } from "lucide-react";
 import type { ActionResult } from "@/lib/actions/hasil";
 
 interface ForumPostCommentInputProps {
   onSubmit: (content: string) => Promise<ActionResult<{ id: string }>>;
+  currentUserAvatar?: string | null;
   disabled?: boolean;
 }
 
 export default function ForumPostCommentInput({
   onSubmit,
+  currentUserAvatar = null,
   disabled = false,
 }: ForumPostCommentInputProps) {
   const t = useTranslations("forumDetail");
@@ -50,10 +54,23 @@ export default function ForumPostCommentInput({
   return (
     <form onSubmit={handleSubmit} className="space-y-2">
       <div className="flex items-center gap-3">
-        <span
-          aria-hidden="true"
-          className="h-8 w-8 shrink-0 border border-black bg-[#ef542b]"
-        />
+        {currentUserAvatar ? (
+          <Image
+            src={currentUserAvatar}
+            alt=""
+            width={44}
+            height={44}
+            sizes="44px"
+            className="h-11 w-11 shrink-0 rounded-lg border border-black object-cover"
+          />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-black bg-[#f4f4f4] text-black/65"
+          >
+            <CircleUserRound size={25} strokeWidth={1.75} />
+          </span>
+        )}
         <label className="sr-only" htmlFor="forum-post-comment-content">
           {t("commentLabel")}
         </label>

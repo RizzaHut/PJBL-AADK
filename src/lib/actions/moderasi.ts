@@ -47,8 +47,23 @@ async function tanganiLaporan(
   const pemisah = kunci.indexOf(":");
   const target = kunci.slice(0, pemisah);
   const targetId = kunci.slice(pemisah + 1);
-  const jenisValid = ["postingan_forum", "komentar_forum", "komentar_tutorial"].includes(target);
+  const jenisValid = ["postingan_forum", "komentar_forum", "komentar_tutorial", "tutorial"].includes(target);
   if (pemisah <= 0 || !targetId || !jenisValid) return gagal("Laporan tidak valid.");
+
+  let berkasTutorial: string[] = [];
+  let admin: ReturnType<typeof createAdminClient> | null = null;
+  if (hapus && target === "tutorial") {
+    admin = createAdminClient();
+    const { data: langkah, error: errorLangkah } = await admin
+      .from("langkah_tutorial")
+      .select("url_gambar")
+      .eq("tutorial_id", targetId);
+    if (errorLangkah) return gagal("Gambar tutorial tidak dapat diperiksa.");
+    berkasTutorial = (langkah ?? [])
+      .map((item) => item.url_gambar)
+      .filter((path): path is string => Boolean(path));
+  }
+
   const supabase = await createClient();
   const { error } = await supabase.rpc("tangani_laporan", {
     p_target: target as Database["public"]["Enums"]["target_laporan"],
@@ -58,6 +73,17 @@ async function tanganiLaporan(
   });
   if (error) return gagal("Laporan tidak dapat ditangani.");
   segarkan();
+
+  if (admin && berkasTutorial.length) {
+    const { error: errorBerkas } = await admin.storage
+      .from("tutorial-media")
+      .remove([...new Set(berkasTutorial)]);
+    if (errorBerkas) {
+      console.error("Tutorial terhapus melalui moderasi, tetapi sebagian foto gagal dibersihkan.", errorBerkas);
+      return sukses("Tutorial dihapus, tetapi sebagian foto gagal dibersihkan. Hubungi admin.");
+    }
+  }
+
   return sukses(hapus ? "Konten dihapus." : "Laporan diabaikan.");
 }
 

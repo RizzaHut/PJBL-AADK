@@ -47,6 +47,7 @@ export const LABEL_TARGET: Record<TargetLaporan, string> = {
   postingan_forum: "Post forum",
   komentar_forum: "Komentar forum",
   komentar_tutorial: "Komentar tutorial",
+  tutorial: "Tutorial",
 };
 
 export const LABEL_KESULITAN: Record<TingkatKesulitan, string> = {

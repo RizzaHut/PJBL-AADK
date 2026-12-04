@@ -23,6 +23,7 @@ const TEMPAT: Record<TargetLaporan, string> = {
   postingan_forum: "forum (balasan di bawahnya ikut terhapus)",
   komentar_tutorial: "halaman tutorial",
   komentar_forum: "thread forum",
+  tutorial: "halaman tutorial",
 };
 
 export default async function LaporanPage({
