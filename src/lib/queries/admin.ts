@@ -141,9 +141,7 @@ export async function rangkumanAdmin(): Promise<RangkumanAdmin> {
   const bulan = bulanBerjalan(12);
   const awal = `${bulan[0].kunci}-01T00:00:00.000Z`;
   const [
-    { count: totalAnggota, error: errorAnggota },
-    { count: totalTeknisi, error: errorTeknisi },
-    { data: idsStaf, error: errorStaf },
+    { data: hasilPeran, error: errorPeran },
     { count: totalKonsol, error: errorKonsol },
     { count: totalTutorial, error: errorTutorial },
     { count: totalPostForum, error: errorPostForum },
@@ -151,9 +149,7 @@ export async function rangkumanAdmin(): Promise<RangkumanAdmin> {
     { data: penggunaBaru, error: errorPenggunaBaru },
     { data: forumBaru, error: errorForumBaru },
   ] = await Promise.all([
-    supabase.from("pengguna").select("id", { count: "exact", head: true }).eq("peran", "anggota"),
-    supabase.from("pengguna").select("id", { count: "exact", head: true }).eq("peran", "teknisi"),
-    supabase.from("staf").select("id"),
+    supabase.rpc("rangkuman_pengguna_admin"),
     supabase.from("konsol").select("id", { count: "exact", head: true }),
     supabase.from("tutorial").select("id", { count: "exact", head: true }),
     supabase.from("postingan_forum").select("id", { count: "exact", head: true }),
@@ -161,9 +157,7 @@ export async function rangkumanAdmin(): Promise<RangkumanAdmin> {
     supabase.from("pengguna").select("dibuat_pada").gte("dibuat_pada", awal),
     supabase.from("postingan_forum").select("dibuat_pada").gte("dibuat_pada", awal),
   ]);
-  if (errorAnggota) throw errorAnggota;
-  if (errorTeknisi) throw errorTeknisi;
-  if (errorStaf) throw errorStaf;
+  if (errorPeran) throw errorPeran;
   if (errorKonsol) throw errorKonsol;
   if (errorTutorial) throw errorTutorial;
   if (errorPostForum) throw errorPostForum;
@@ -171,24 +165,10 @@ export async function rangkumanAdmin(): Promise<RangkumanAdmin> {
   if (errorPenggunaBaru) throw errorPenggunaBaru;
   if (errorForumBaru) throw errorForumBaru;
 
-  const staffIds = new Set((idsStaf ?? []).map((staf) => staf.id));
-  let anggotaStaf = 0;
-  let teknisiStaf = 0;
-  if (staffIds.size) {
-    const { data: penggunaStaf, error } = await supabase
-      .from("pengguna")
-      .select("peran")
-      .in("id", [...staffIds]);
-    if (error) throw error;
-    for (const row of penggunaStaf ?? []) {
-      if (row.peran === "anggota") anggotaStaf += 1;
-      if (row.peran === "teknisi") teknisiStaf += 1;
-    }
+  const peranPengguna = hasilPeran?.[0];
+  if (!peranPengguna) {
+    throw new Error("Rangkuman peran pengguna tidak mengembalikan hasil.");
   }
-  const peranPengguna = {
-    anggota: Math.max(0, (totalAnggota ?? 0) - anggotaStaf),
-    teknisi: Math.max(0, (totalTeknisi ?? 0) - teknisiStaf),
-  };
 
   const tutorialPerBulan = new Map(bulan.map((b) => [b.kunci, 0]));
   const penggunaSebelumnya = new Map(bulan.map((b) => [b.kunci, 0]));
@@ -380,10 +360,11 @@ export async function detailModel(id: string): Promise<ModelKonsol | null> {
   };
 }
 
-export async function daftarUser(p: ParamTabel): Promise<ListHasil<Pengguna>> {
+export async function daftarUser(
+  p: ParamTabel,
+): Promise<Pick<ListHasil<Pengguna>, "hasil">> {
   const supabase = await clientAdmin();
   const stafId = await semuaStafId();
-  const peranValid = !p.filter.peran || p.filter.peran === "anggota" || p.filter.peran === "teknisi";
   const kolomUrut: Record<string, "username" | "email" | "peran" | "dibuat_pada" | "terakhir_aktif_pada"> = {
     username: "username",
     email: "email",
@@ -392,11 +373,6 @@ export async function daftarUser(p: ParamTabel): Promise<ListHasil<Pengguna>> {
     terakhir_aktif_pada: "terakhir_aktif_pada",
   };
   const kolom = kolomUrut[p.urut ?? ""] ?? "dibuat_pada";
-  const status = (peran: "anggota" | "teknisi") =>
-    tanpaStaf(
-      supabase.from("pengguna").select("id", { count: "exact", head: true }).eq("peran", peran),
-      stafId,
-    );
   const queryHalaman = (halaman: number) => {
     let query = tanpaStaf(supabase.from("pengguna").select("*", { count: "exact" }), stafId);
     if (p.filter.peran === "anggota" || p.filter.peran === "teknisi") {
@@ -414,23 +390,10 @@ export async function daftarUser(p: ParamTabel): Promise<ListHasil<Pengguna>> {
       .range((halaman - 1) * batas, halaman * batas - 1);
   };
 
-  const [
-    { data, error, count },
-    { count: totalSemua, error: errorTotal },
-    { count: jumlahAnggota, error: errorAnggota },
-    { count: jumlahTeknisi, error: errorTeknisi },
-  ] = await Promise.all([
-    queryHalaman(p.hal),
-    tanpaStaf(supabase.from("pengguna").select("id", { count: "exact", head: true }), stafId),
-    status("anggota"),
-    status("teknisi"),
-  ]);
+  const { data, error, count } = await queryHalaman(p.hal);
   if (error) throw error;
-  if (errorTotal) throw errorTotal;
-  if (errorAnggota) throw errorAnggota;
-  if (errorTeknisi) throw errorTeknisi;
 
-  const total = peranValid ? count ?? 0 : 0;
+  const total = count ?? 0;
   const halaman = halamanEfektif(total, p, KONFIG_USER);
   const { data: baris, error: errorHalaman } =
     halaman === p.hal || total === 0 ? { data, error: null } : await queryHalaman(halaman);
@@ -448,8 +411,6 @@ export async function daftarUser(p: ParamTabel): Promise<ListHasil<Pengguna>> {
       p,
       KONFIG_USER,
     ),
-    hitung: { anggota: jumlahAnggota ?? 0, teknisi: jumlahTeknisi ?? 0 },
-    totalSemua: totalSemua ?? 0,
   };
 }
 

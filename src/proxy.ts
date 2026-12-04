@@ -51,6 +51,9 @@ export async function proxy(request: NextRequest) {
   response.cookies.delete("aadk_demo_peran");
   response.cookies.delete("aadk_demo_kondisi");
   if (RUTE_AUTH.includes(pathname)) return response;
+  // Server layouts and admin query helpers enforce this role. Keep session refresh,
+  // but avoid repeating the same role lookups in Proxy for every dashboard prefetch.
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) return response;
   const peran = user ? await cariPeran(supabase, user.id) : null;
 
   if (!peran) {

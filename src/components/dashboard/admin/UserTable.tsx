@@ -20,7 +20,13 @@ const FILTER = [
   },
 ];
 
-export async function UserTable({ list, param }: { list: ListHasil<Pengguna>; param: ParamTabel }) {
+export async function UserTable({
+  list,
+  param,
+}: {
+  list: Pick<ListHasil<Pengguna>, "hasil">;
+  param: ParamTabel;
+}) {
   const kolom: Kolom<Pengguna>[] = [
     {
       kunci: "username",
