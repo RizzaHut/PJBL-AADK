@@ -171,6 +171,9 @@ export async function simpanPost(
   const topik = teks(data, "topik");
   const isi = teks(data, "isi");
   const files = data.getAll("gambar").map(berkas).filter((file): file is File => file !== null);
+  const descriptions = data
+    .getAll("deskripsi_gambar")
+    .map((value) => String(value).trim());
   const kolom: Record<string, string> = {};
   const errorJudul = galatJudul(judul);
   const errorIsi = galatIsiPost(isi);
@@ -181,6 +184,15 @@ export async function simpanPost(
   else {
     const errorFile = files.map((file) => galatBerkas(file, ATURAN_GAMBAR)).find(Boolean);
     if (errorFile) kolom.gambar = errorFile;
+  }
+  const keptImageCount = id
+    ? data.getAll("gambar_tetap").length
+    : 0;
+  const imageCount = keptImageCount + files.length;
+  if (descriptions.length !== imageCount) {
+    kolom.deskripsi_gambar = "Tambahkan deskripsi untuk setiap gambar.";
+  } else if (descriptions.some((description) => !description || description.length > 250)) {
+    kolom.deskripsi_gambar = "Deskripsi gambar wajib diisi dan maksimal 250 karakter.";
   }
   if (Object.keys(kolom).length) return gagal("Periksa kolom yang ditandai.", kolom);
 
@@ -224,6 +236,7 @@ export async function simpanPost(
     topik: topik as Database["public"]["Enums"]["tag_topik"],
     isi,
     gambar,
+    deskripsi_gambar: descriptions,
   };
   const result = id
     ? await supabase
@@ -638,17 +651,34 @@ export async function simpanTutorial(
     const file = files[index];
     if (!file) continue;
     const errorFile = galatBerkas(file, ATURAN_FOTO_LANGKAH);
-    if (errorFile) return gagal(errorFile, { langkah: errorFile });
+    if (errorFile) {
+      return gagal(errorFile, { langkah: errorFile, [`langkah_foto_${index}`]: errorFile });
+    }
+    const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+    if (!tandaTanganGambarSesuaiMime(file.type, header)) {
+      const pesan = "Isi foto tidak sesuai format. Unggah file JPG, PNG, atau WebP yang valid.";
+      return gagal(pesan, { langkah: pesan, [`langkah_foto_${index}`]: pesan });
+    }
   }
   const uploaded: string[] = [];
+  let indexUnggah = -1;
   try {
-    for (const file of files) {
+    for (const [index, file] of files.entries()) {
+      indexUnggah = index;
       if (file) uploaded.push(await unggahBerkas(supabase, "tutorial-media", sesi.id, file));
       else uploaded.push("");
     }
   } catch (error) {
-    await hapusPathPunyaku(supabase, "tutorial-media", sesi.id, uploaded);
-    throw error;
+    console.error("Foto langkah tutorial gagal diunggah.", error);
+    try {
+      await hapusPathPunyaku(supabase, "tutorial-media", sesi.id, uploaded);
+    } catch (errorPembersihan) {
+      console.error("Berkas unggahan tutorial yang gagal tidak dapat dibersihkan.", errorPembersihan);
+      const pesan = "Foto gagal diunggah dan sebagian berkas sementara belum dapat dibersihkan. Hubungi admin.";
+      return gagal(pesan, { langkah: pesan, [`langkah_foto_${indexUnggah}`]: pesan });
+    }
+    const pesan = "Foto langkah gagal diunggah. Periksa koneksi, lalu coba lagi.";
+    return gagal(pesan, { langkah: pesan, [`langkah_foto_${indexUnggah}`]: pesan });
   }
   const gambarTersimpan = langkah.map(
     (item, index) =>
@@ -670,20 +700,31 @@ export async function simpanTutorial(
     p_langkah: rpcLangkah,
   });
   if (error || !hasilId) {
-    await hapusPathPunyaku(supabase, "tutorial-media", sesi.id, uploaded);
+    try {
+      await hapusPathPunyaku(supabase, "tutorial-media", sesi.id, uploaded);
+    } catch (errorPembersihan) {
+      console.error("Berkas unggahan tutorial yang gagal disimpan tidak dapat dibersihkan.", errorPembersihan);
+      return gagal("Tutorial gagal disimpan dan sebagian berkas sementara belum dapat dibersihkan. Hubungi admin.");
+    }
     return gagal("Tutorial tidak dapat disimpan.");
   }
   const pathDisimpan = new Set(gambarTersimpan.filter(Boolean));
-  await hapusPathPunyaku(
-    supabase,
-    "tutorial-media",
-    sesi.id,
-    langkahLama
-      .map((item) => item.url_gambar)
-      .filter((path): path is string => path !== null && !pathDisimpan.has(path)),
-  );
+  let pesanSukses = id ? "Perubahan tutorial disimpan." : "Tutorial diterbitkan.";
+  try {
+    await hapusPathPunyaku(
+      supabase,
+      "tutorial-media",
+      sesi.id,
+      langkahLama
+        .map((item) => item.url_gambar)
+        .filter((path): path is string => path !== null && !pathDisimpan.has(path)),
+    );
+  } catch (errorPembersihan) {
+    console.error("Tutorial tersimpan, tetapi sebagian foto lama tidak dapat dibersihkan.", errorPembersihan);
+    pesanSukses += " Sebagian foto lama belum dapat dibersihkan.";
+  }
   segarkan("/[locale]/consoles");
-  return sukses(id ? "Perubahan tutorial disimpan." : "Tutorial diterbitkan.", { id: hasilId });
+  return sukses(pesanSukses, { id: hasilId });
 }
 
 export async function hapusTutorial(id: string): Promise<ActionResult> {
@@ -704,12 +745,18 @@ export async function hapusTutorial(id: string): Promise<ActionResult> {
   if (errorLangkah) return gagal("Foto tutorial tidak dapat dimuat.");
   const { error } = await supabase.from("tutorial").delete().eq("id", id).eq("penulis_id", sesi.id);
   if (error) return gagal("Tutorial tidak dapat dihapus.");
-  await hapusPathPunyaku(
-    supabase,
-    "tutorial-media",
-    sesi.id,
-    (langkah ?? []).map((item) => item.url_gambar).filter((path): path is string => Boolean(path)),
-  );
+  try {
+    await hapusPathPunyaku(
+      supabase,
+      "tutorial-media",
+      sesi.id,
+      (langkah ?? []).map((item) => item.url_gambar).filter((path): path is string => Boolean(path)),
+    );
+  } catch (errorPembersihan) {
+    console.error("Tutorial terhapus, tetapi sebagian foto tidak dapat dibersihkan.", errorPembersihan);
+    segarkan("/[locale]/consoles");
+    return sukses("Tutorial dihapus, tetapi sebagian foto gagal dibersihkan. Hubungi admin.");
+  }
   segarkan("/[locale]/consoles");
   return sukses("Tutorial dihapus.");
 }

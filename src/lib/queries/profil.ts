@@ -370,7 +370,7 @@ async function semuaPostSaya(): Promise<PostSaya[]> {
   const { sesi, supabase } = await sesiProfil();
   const { data, error } = await supabase
     .from("postingan_forum")
-    .select("id,judul,topik,isi,gambar,dibuat_pada")
+    .select("id,judul,topik,isi,gambar,deskripsi_gambar,dibuat_pada")
     .eq("penulis_id", sesi.id)
     .order("dibuat_pada", { ascending: false });
   if (error) throw error;
@@ -381,6 +381,7 @@ async function semuaPostSaya(): Promise<PostSaya[]> {
     gambar: (row.gambar ?? []).map(
       (path) => urlBerkasPublik(supabase, "listing-photos", path) ?? path,
     ),
+    deskripsi_gambar: row.deskripsi_gambar ?? [],
     jumlah_suka: jumlah.get(row.id)?.suka ?? 0,
     jumlah_komentar: jumlah.get(row.id)?.komentar ?? 0,
   }));

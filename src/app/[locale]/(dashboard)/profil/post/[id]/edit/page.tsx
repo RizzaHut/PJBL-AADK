@@ -19,5 +19,5 @@ export default async function PostEditPage({ params }: { params: Promise<{ local
   setRequestLocale(locale);
   const p = await detailPost(id);
   if (!p) notFound();
-  return <PostForm awal={{ id: p.id, judul: p.judul, topik: p.topik, isi: p.isi, gambar: p.gambar }} />;
+  return <PostForm awal={{ id: p.id, judul: p.judul, topik: p.topik, isi: p.isi, gambar: p.gambar, deskripsi_gambar: p.deskripsi_gambar }} />;
 }

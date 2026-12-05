@@ -12,10 +12,17 @@ import { TOPIK_FORUM } from "@/lib/konstanta";
 import { ATURAN_GAMBAR, galatIsiPost, galatJudul } from "@/lib/validasi";
 
 interface Props {
-  awal?: { id: string; judul: string; topik: string; isi: string; gambar: string[] };
+  awal?: {
+    id: string;
+    judul: string;
+    topik: string;
+    isi: string;
+    gambar: string[];
+    deskripsi_gambar: string[];
+  };
 }
 
-type Galat = Partial<Record<"judul" | "topik" | "isi" | "gambar", string>>;
+type Galat = Partial<Record<"judul" | "topik" | "isi" | "gambar" | "deskripsi_gambar", string>>;
 
 const KEMBALI = "/profil/post";
 
@@ -26,7 +33,17 @@ export function PostForm({ awal }: Props) {
   const [judul, setJudul] = useState(awal?.judul ?? "");
   const [topik, setTopik] = useState(awal?.topik ?? "");
   const [isi, setIsi] = useState(awal?.isi ?? "");
-  const [gambar, setGambar] = useState<ItemBerkas[]>((awal?.gambar ?? []).map((n) => ({ kunci: `lama-${n}`, nama: n })));
+  const [gambar, setGambar] = useState<ItemBerkas[]>(
+    (awal?.gambar ?? []).map((nama, index) => ({ kunci: `lama-${index}`, nama })),
+  );
+  const [deskripsiGambar, setDeskripsiGambar] = useState<Record<string, string>>(
+    Object.fromEntries(
+      (awal?.gambar ?? []).map((_, index) => [
+        `lama-${index}`,
+        awal?.deskripsi_gambar[index] ?? "",
+      ]),
+    ),
+  );
   const [galat, setGalat] = useState<Galat>({});
   const [kotor, setKotor] = useState(false);
   const [berjalan, mulai] = useTransition();
@@ -39,14 +56,30 @@ export function PostForm({ awal }: Props) {
     if (kunci) setGalat((g) => ({ ...g, [kunci]: "" }));
   };
 
+  function ubahGambar(items: ItemBerkas[]) {
+    setGambar(items);
+    setDeskripsiGambar((current) =>
+      Object.fromEntries(
+        items.map((item) => [item.kunci, current[item.kunci] ?? ""]),
+      ),
+    );
+    setKotor(true);
+    setGalat((current) => ({ ...current, gambar: "", deskripsi_gambar: "" }));
+  }
+
   function simpan() {
     const g: Galat = {
       judul: galatJudul(judul),
       topik: topik ? "" : "Pilih satu topik.",
       isi: galatIsiPost(isi),
+      deskripsi_gambar: gambar.some(
+        (item) => !deskripsiGambar[item.kunci]?.trim(),
+      )
+        ? "Tambahkan deskripsi untuk setiap gambar."
+        : "",
     };
     setGalat(g);
-    if (g.judul || g.topik || g.isi) return;
+    if (g.judul || g.topik || g.isi || g.deskripsi_gambar) return;
 
     const data = new FormData();
     if (awal) data.set("id", awal.id);
@@ -56,6 +89,7 @@ export function PostForm({ awal }: Props) {
     for (const it of gambar) {
       if (it.berkas) data.append("gambar", it.berkas);
       else data.append("gambar_tetap", it.nama);
+      data.append("deskripsi_gambar", deskripsiGambar[it.kunci]?.trim() ?? "");
     }
     mulai(async () => {
       const h = await simpanPost(null, data);
@@ -143,9 +177,47 @@ export function PostForm({ awal }: Props) {
             maks={3}
             item={gambar}
             galat={galat.gambar}
-            onChange={ubah(setGambar, "gambar")}
+            onChange={ubahGambar}
           />
         </div>
+        {gambar.length ? (
+          <div className="space-y-3">
+            {gambar.map((item, index) => {
+              const fieldId = `pf-deskripsi-gambar-${item.kunci}`;
+              return (
+                <Field
+                  key={item.kunci}
+                  id={fieldId}
+                  label={`Deskripsi gambar ${index + 1}`}
+                  galat={galat.deskripsi_gambar && index === 0 ? galat.deskripsi_gambar : undefined}
+                >
+                  <Input
+                    id={fieldId}
+                    maxLength={250}
+                    value={deskripsiGambar[item.kunci] ?? ""}
+                    placeholder="Jelaskan informasi penting yang terlihat."
+                    galat={!!galat.deskripsi_gambar && index === 0}
+                    aria-describedby={idDeskripsi(fieldId, {
+                      galat: !!galat.deskripsi_gambar && index === 0,
+                    })}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      setDeskripsiGambar((current) => ({
+                        ...current,
+                        [item.kunci]: value,
+                      }));
+                      setKotor(true);
+                      setGalat((current) => ({
+                        ...current,
+                        deskripsi_gambar: "",
+                      }));
+                    }}
+                  />
+                </Field>
+              );
+            })}
+          </div>
+        ) : null}
         <div className="row-flex form-bar">
           <button className="btn btn-primary" type="submit" disabled={berjalan}>
             {berjalan ? "Menyimpan…" : edit ? "Simpan perubahan" : "Terbitkan post"}
