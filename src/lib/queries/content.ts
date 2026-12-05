@@ -9,6 +9,7 @@ import { urlBerkasPublik } from "@/lib/supabase/storage";
 import type { Database } from "@/types/database";
 
 const PER_PAGE = 8;
+const TUTORIAL_COMMENTS_PER_PAGE = 20;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Brand = Database["public"]["Enums"]["merek_konsol"];
@@ -198,6 +199,7 @@ interface ForumRow {
   judul: string;
   isi: string;
   gambar: string[];
+  deskripsi_gambar: string[];
   topik: Topic;
   dibuat_pada: string;
   penulis_id: string;
@@ -239,6 +241,7 @@ export async function getForumPosts(
     sort: string;
     page: number;
     limit?: number;
+    onlyWithImages?: boolean;
   },
   locale: string,
 ): Promise<ForumListResult> {
@@ -255,6 +258,7 @@ export async function getForumPosts(
     p_urut: sort,
     p_limit: limit,
     p_offset: (requestedPage - 1) * limit,
+    p_hanya_gambar: options.onlyWithImages ?? false,
   });
   assertNoError(error, "Daftar post forum gagal dimuat");
   const rows = data ?? [];
@@ -269,6 +273,7 @@ export async function getForumPosts(
       p_urut: sort,
       p_limit: 1,
       p_offset: 0,
+      p_hanya_gambar: options.onlyWithImages ?? false,
     });
     assertNoError(countResult.error, "Jumlah post forum gagal dimuat");
     totalForPage = countResult.data?.[0]?.total_count ?? 0;
@@ -289,15 +294,35 @@ export async function getForumPosts(
 
 export async function getTrendingForumPosts(locale: string): Promise<ForumPostCardProps[]> {
   const result = await getForumPosts(
-    { query: "", topic: null, sort: "popular", page: 1, limit: 4 },
+    {
+      query: "",
+      topic: null,
+      sort: "popular",
+      page: 1,
+      limit: 4,
+      onlyWithImages: true,
+    },
     locale,
   );
   return result.posts;
 }
 
+export async function getUserAvatar(userId: string | null): Promise<string | null> {
+  if (!userId) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("pengguna")
+    .select("pfp_url")
+    .eq("id", userId)
+    .maybeSingle();
+  assertNoError(error, "Foto profil pengguna gagal dimuat");
+  return publicImage(supabase, "profile-photos", data?.pfp_url ?? null);
+}
+
 export async function getForumPostDetail(
   postId: string,
   locale: string,
+  requestedCommentPage = 1,
 ): Promise<ForumPostDetail | null> {
   if (!UUID_PATTERN.test(postId)) return null;
   const supabase = await createClient();
@@ -313,13 +338,29 @@ export async function getForumPostDetail(
   const row = postRows?.[0] ?? null;
   if (!row) return null;
 
-  const { data: commentRows, error: commentsError } = await supabase
-    .from("komentar_forum")
-    .select("id,penulis_id,isi,dibuat_pada")
-    .eq("postingan_id", postId)
-    .order("dibuat_pada", { ascending: true });
-  assertNoError(commentsError, "Komentar forum gagal dimuat");
-  const comments = commentRows ?? [];
+  const commentsPerPage = 20;
+  const safeRequestedPage = Number.isSafeInteger(requestedCommentPage)
+    ? Math.max(1, requestedCommentPage)
+    : 1;
+  const queryComments = (page: number) =>
+    supabase
+      .from("komentar_forum")
+      .select("id,penulis_id,isi,dibuat_pada", { count: "exact" })
+      .eq("postingan_id", postId)
+      .order("dibuat_pada", { ascending: false })
+      .order("id", { ascending: false })
+      .range((page - 1) * commentsPerPage, page * commentsPerPage - 1);
+  const initialComments = await queryComments(safeRequestedPage);
+  assertNoError(initialComments.error, "Komentar forum gagal dimuat");
+  const commentCount = initialComments.count ?? 0;
+  const commentPageCount = Math.max(1, Math.ceil(commentCount / commentsPerPage));
+  const commentPage = Math.min(safeRequestedPage, commentPageCount);
+  const commentsResult =
+    commentPage === safeRequestedPage
+      ? initialComments
+      : await queryComments(commentPage);
+  assertNoError(commentsResult.error, "Komentar forum gagal dimuat");
+  const comments = commentsResult.data ?? [];
   const authorIds = [...new Set(comments.map((comment) => comment.penulis_id))];
   const authorsResult = authorIds.length
     ? await supabase.from("pengguna").select("id,username,pfp_url").in("id", authorIds)
@@ -336,21 +377,49 @@ export async function getForumPostDetail(
       createdAt: formatDate(comment.dibuat_pada, locale),
       content: comment.isi,
     };
-  });
+  }).reverse();
 
   return {
     ...mapForumRow(supabase, row, locale),
     content: splitParagraphs(row.isi),
-    contentImage: publicImage(supabase, "listing-photos", row.gambar[0] ?? null),
+    contentImages: row.gambar.flatMap((path, index) => {
+      const src = publicImage(supabase, "listing-photos", path);
+      if (!src) return [];
+      return [{
+        src,
+        alt: row.deskripsi_gambar.length === row.gambar.length
+          ? row.deskripsi_gambar[index] ?? ""
+          : `${row.judul} — ${locale === "id" ? "gambar" : "image"} ${index + 1}`,
+      }];
+    }),
     commentsData,
+    commentPage,
+    commentPageCount,
+    commentCount,
     isLiked: row.disukai_oleh_saya,
   };
+}
+
+export async function getForumPostTitle(postId: string): Promise<string | null> {
+  if (!UUID_PATTERN.test(postId)) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("daftar_postingan_forum", {
+    p_post_ids: [postId],
+    p_q: null,
+    p_topik: null,
+    p_urut: "latest",
+    p_limit: 1,
+    p_offset: 0,
+  });
+  assertNoError(error, "Judul post forum gagal dimuat");
+  return data?.[0]?.judul ?? null;
 }
 
 export async function getTutorialDetailById(
   consoleId: string,
   tutorialId: string,
   locale: string,
+  requestedCommentPage = 1,
 ): Promise<TutorialDetail | null> {
   if (!UUID_PATTERN.test(consoleId) || !UUID_PATTERN.test(tutorialId)) return null;
   const supabase = await createClient();
@@ -363,7 +432,19 @@ export async function getTutorialDetailById(
   assertNoError(tutorialError, "Tutorial gagal dimuat");
   if (!tutorial) return null;
 
-  const [consoleResult, authorResult, stepsResult, commentsResult] = await Promise.all([
+  const commentPageRequested = Math.max(1, Math.floor(requestedCommentPage) || 1);
+  const queryComments = (page: number) =>
+    supabase
+      .from("komentar_tutorial")
+      .select("id,penulis_id,isi,dibuat_pada", { count: "exact" })
+      .eq("tutorial_id", tutorialId)
+      .order("dibuat_pada", { ascending: false })
+      .order("id", { ascending: false })
+      .range(
+        (page - 1) * TUTORIAL_COMMENTS_PER_PAGE,
+        page * TUTORIAL_COMMENTS_PER_PAGE - 1,
+      );
+  const [consoleResult, authorResult, stepsResult, initialCommentsResult] = await Promise.all([
     supabase.from("konsol").select("nama").eq("id", tutorial.konsol_id).single(),
     supabase.from("pengguna").select("username").eq("id", tutorial.penulis_id).maybeSingle(),
     supabase
@@ -371,16 +452,23 @@ export async function getTutorialDetailById(
       .select("id,nomor_langkah,judul,deskripsi,url_gambar")
       .eq("tutorial_id", tutorialId)
       .order("nomor_langkah", { ascending: true }),
-    supabase
-      .from("komentar_tutorial")
-      .select("id,penulis_id,isi,dibuat_pada")
-      .eq("tutorial_id", tutorialId)
-      .order("dibuat_pada", { ascending: true }),
+    queryComments(commentPageRequested),
   ]);
   assertNoError(consoleResult.error, "Konsol tutorial gagal dimuat");
   if (!consoleResult.data) throw new Error("Konsol tutorial tidak ditemukan");
   assertNoError(authorResult.error, "Nama teknisi gagal dimuat");
   assertNoError(stepsResult.error, "Langkah tutorial gagal dimuat");
+  assertNoError(initialCommentsResult.error, "Komentar tutorial gagal dimuat");
+  const commentCount = initialCommentsResult.count ?? 0;
+  const commentPageCount = Math.max(
+    1,
+    Math.ceil(commentCount / TUTORIAL_COMMENTS_PER_PAGE),
+  );
+  const commentPage = Math.min(commentPageRequested, commentPageCount);
+  const commentsResult =
+    commentPage === commentPageRequested
+      ? initialCommentsResult
+      : await queryComments(commentPage);
   assertNoError(commentsResult.error, "Komentar tutorial gagal dimuat");
 
   const comments = commentsResult.data ?? [];
@@ -426,5 +514,8 @@ export async function getTutorialDetailById(
       })(),
     })),
     comments: commentDetails,
+    commentPage,
+    commentPageCount,
+    commentCount,
   };
 }

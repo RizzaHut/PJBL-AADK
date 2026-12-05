@@ -10,7 +10,10 @@ export interface ForumComment {
 
 export interface ForumPostDetail extends ForumPostCardProps {
   content: string[];
-  contentImage?: string | null;
+  contentImages: { src: string; alt: string }[];
   commentsData: ForumComment[];
+  commentPage: number;
+  commentPageCount: number;
+  commentCount: number;
   isLiked: boolean;
 }
