@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
-import { Outfit, Tiny5 } from "next/font/google";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import ForumPostCommentInput from "@/components/forum/forum_post/ForumPostCommentInput";
@@ -16,20 +15,9 @@ import WarningPanel from "@/components/tutorial/WarningPanel";
 import { catatRiwayatBaca, simpanKomentar } from "@/lib/actions/profil";
 import type { TutorialDetail } from "@/lib/tutorial-data";
 
-const tiny5 = Tiny5({
-  weight: "400",
-  subsets: ["latin"],
-  variable: "--font-tiny5",
-});
-const outfit = Outfit({
-  weight: ["400", "500", "600", "700", "800"],
-  subsets: ["latin"],
-  variable: "--font-outfit",
-});
-
 function SectionHeading({ children }: { children: ReactNode }) {
   return (
-    <h2 className="border-b-2 border-black pb-2 font-['Tiny5',monospace] text-2xl uppercase tracking-[0.08em] sm:text-3xl">
+    <h2 className="border-b-2 border-black pb-2 font-pixel5 text-2xl tracking-[0.08em] sm:text-3xl">
       {children}
     </h2>
   );
@@ -38,9 +26,15 @@ function SectionHeading({ children }: { children: ReactNode }) {
 export default function TutorialDetailView({
   tutorial,
   canTrackHistory,
+  currentUserAvatar,
+  canReportTutorial,
+  reportLoginHref,
 }: {
   tutorial: TutorialDetail | null;
   canTrackHistory: boolean;
+  currentUserAvatar: string | null;
+  canReportTutorial: boolean;
+  reportLoginHref?: string;
 }) {
   const t = useTranslations("tutorial");
   const router = useRouter();
@@ -71,11 +65,11 @@ export default function TutorialDetailView({
   if (!tutorial) {
     return (
       <main
-        className={`${outfit.variable} min-h-screen bg-[#eef1ff] px-4 py-8 font-['Outfit',sans-serif] text-black`}
+        className="min-h-screen bg-[#eef1ff] px-4 py-8 font-['Outfit',sans-serif] text-black"
       >
         <Navbar floating={false} />
         <section className="mx-auto max-w-3xl py-24 text-center">
-          <p className="font-['Tiny5',monospace] text-7xl text-[#0876c9] drop-shadow-[4px_4px_0_#000]">
+          <p className="font-pixel5 text-7xl text-[#0876c9] drop-shadow-[4px_4px_0_#000]">
             404
           </p>
           <h1 className="mt-5 text-3xl font-bold">{t("notFoundTitle")}</h1>
@@ -93,12 +87,16 @@ export default function TutorialDetailView({
 
   return (
     <main
-      className={`${tiny5.variable} ${outfit.variable} min-h-screen bg-[#eef1ff] font-['Outfit',sans-serif] text-black`}
+      className="min-h-screen bg-[#eef1ff] font-['Outfit',sans-serif] text-black"
     >
       <section className="px-2 pb-10 pt-2 sm:px-4 sm:pb-12 sm:pt-3">
         <Navbar floating />
         <div className="mx-auto mt-20 max-w-2xl sm:mt-24">
-          <TutorialHeader {...tutorial} />
+          <TutorialHeader
+            {...tutorial}
+            showReport={canReportTutorial}
+            reportLoginHref={reportLoginHref}
+          />
         </div>
       </section>
 
@@ -108,6 +106,12 @@ export default function TutorialDetailView({
         </aside>
 
         <div className="min-w-0 space-y-16 sm:space-y-20">
+          {historyError ? (
+            <p className="text-sm text-[#b42318]" role="alert">
+              {historyError}
+            </p>
+          ) : null}
+
           <section id="tools" className="scroll-mt-8">
             <SectionHeading>{t("sectionTools")}</SectionHeading>
             <div className="mt-6 text-sm leading-relaxed">
@@ -152,13 +156,9 @@ export default function TutorialDetailView({
 
           <section id="comments" className="scroll-mt-8">
             <SectionHeading>{t("sectionComments")}</SectionHeading>
-            {historyError ? (
-              <p className="mt-4 text-sm text-[#b42318]" role="alert">
-                {historyError}
-              </p>
-            ) : null}
             <div className="mt-6 space-y-5">
               <ForumPostCommentInput
+                currentUserAvatar={currentUserAvatar}
                 onSubmit={async (content) => {
                   const result = await simpanKomentar("tutorial", tutorial.id, content);
                   if (result.ok) router.refresh();
@@ -174,6 +174,39 @@ export default function TutorialDetailView({
                   <p className="text-sm text-black/65">{t("noComments")}</p>
                 )}
               </div>
+              {tutorial.commentPageCount > 1 ? (
+                <nav
+                  aria-label={t("commentPagesLabel")}
+                  className="flex items-center justify-between gap-4 text-sm"
+                >
+                  {tutorial.commentPage > 1 ? (
+                    <Link
+                      href={`?commentsPage=${tutorial.commentPage - 1}#comments`}
+                      className="min-h-10 border-2 border-black bg-white px-3 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                    >
+                      {t("newerComments")}
+                    </Link>
+                  ) : (
+                    <span />
+                  )}
+                  <span aria-live="polite">
+                    {t("commentPageStatus", {
+                      page: tutorial.commentPage,
+                      total: tutorial.commentPageCount,
+                    })}
+                  </span>
+                  {tutorial.commentPage < tutorial.commentPageCount ? (
+                    <Link
+                      href={`?commentsPage=${tutorial.commentPage + 1}#comments`}
+                      className="min-h-10 border-2 border-black bg-white px-3 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                    >
+                      {t("olderComments")}
+                    </Link>
+                  ) : (
+                    <span />
+                  )}
+                </nav>
+              ) : null}
             </div>
           </section>
         </div>

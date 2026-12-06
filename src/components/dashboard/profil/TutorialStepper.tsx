@@ -30,7 +30,7 @@ interface ItemLangkah {
   foto: ItemBerkas[];
 }
 
-type GalatLangkah = Partial<Record<"judul" | "teks", string>>;
+type GalatLangkah = Partial<Record<"judul" | "teks" | "foto", string>>;
 type Galat = Partial<Record<"judul" | "konsol" | "tingkat" | "waktu" | "alat", string>>;
 
 let urut = 0;
@@ -148,15 +148,17 @@ export function TutorialStepper({ awal, konsolPilihan }: { awal?: TutorialSaya; 
         const k = h.kolom ?? {};
         setGalat({ judul: k.judul, konsol: k.konsol, tingkat: k.tingkat, waktu: k.waktu, alat: k.alat });
         toast.tampil(h.pesan);
-        if (k.langkah) {
+        if (k.langkah || Object.keys(k).some((key) => key.startsWith("langkah_foto_"))) {
           setGalatLangkah((errors) => {
             const next = { ...errors };
-            for (const item of isiLangkah) {
+            for (const [index, item] of isiLangkah.entries()) {
               const error: GalatLangkah = { ...next[item.kunci] };
               if (!item.judul.trim()) error.judul = "Judul langkah wajib diisi.";
               else if (item.judul.trim().length > 120) error.judul = "Judul maksimal 120 karakter.";
               if (!item.teks.trim()) error.teks = "Isi langkah tidak boleh kosong.";
               else if (item.teks.trim().length > 1000) error.teks = "Deskripsi maksimal 1000 karakter.";
+              const errorFoto = k[`langkah_foto_${index}`];
+              if (errorFoto) error.foto = errorFoto;
               if (Object.keys(error).length) next[item.kunci] = error;
             }
             return next;
@@ -394,7 +396,14 @@ export function TutorialStepper({ awal, konsolPilihan }: { awal?: TutorialSaya; 
                   aturan={ATURAN_FOTO_LANGKAH}
                   maks={1}
                   item={l.foto}
-                  onChange={(n) => ubahLangkah(l.kunci, (x) => ({ ...x, foto: n }))}
+                  galat={galatLangkah[l.kunci]?.foto}
+                  onChange={(n) => {
+                    ubahLangkah(l.kunci, (x) => ({ ...x, foto: n }));
+                    setGalatLangkah((errors) => ({
+                      ...errors,
+                      [l.kunci]: { ...errors[l.kunci], foto: "" },
+                    }));
+                  }}
                 />
               </div>
             ))}

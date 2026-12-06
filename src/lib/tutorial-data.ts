@@ -29,4 +29,7 @@ export interface TutorialDetail {
   warnings: string[];
   steps: TutorialStepDetail[];
   comments: TutorialCommentDetail[];
+  commentPage: number;
+  commentPageCount: number;
+  commentCount: number;
 }

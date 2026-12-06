@@ -10,6 +10,42 @@ interface TutorialStepAccordionProps {
   defaultOpen?: boolean;
 }
 
+function TutorialStepImage({ src, alt }: { src: string; alt: string }) {
+  const t = useTranslations("tutorial");
+  const [useOriginal, setUseOriginal] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
+
+  if (unavailable) {
+    return (
+      <div
+        role="img"
+        aria-label={`${alt}. ${t("imageUnavailable")}`}
+        className="grid aspect-4/3 place-items-center border-2 border-dashed border-black bg-white p-4 text-center text-sm text-black/65"
+      >
+        {t("imageUnavailable")}
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative aspect-4/3 overflow-hidden border-2 border-dashed border-black bg-white">
+      <Image
+        src={src}
+        alt={alt}
+        fill
+        sizes="(max-width: 640px) 100vw, 320px"
+        className="object-contain p-3"
+        loading="lazy"
+        unoptimized={useOriginal}
+        onError={() => {
+          if (useOriginal) setUnavailable(true);
+          else setUseOriginal(true);
+        }}
+      />
+    </div>
+  );
+}
+
 export default function TutorialStepAccordion({
   step,
   defaultOpen = false,
@@ -66,23 +102,15 @@ export default function TutorialStepAccordion({
           {step.imageUrls && step.imageUrls.length > 0 && (
             <div className="grid gap-3 sm:grid-cols-1">
               {step.imageUrls.slice(0, 2).map((imageUrl) => (
-                <div
+                <TutorialStepImage
                   key={imageUrl}
-                  className="relative aspect-4/3 overflow-hidden border-2 border-dashed border-black bg-white"
-                >
-                  <Image
-                    src={imageUrl}
-                    alt={
-                      step.title
-                        ? `Ilustrasi langkah ${step.number}: ${step.title}`
-                        : `Ilustrasi langkah ${step.number}`
-                    }
-                    fill
-                    sizes="(max-width: 640px) 100vw, 320px"
-                    className="object-contain p-3"
-                    loading="lazy"
-                  />
-                </div>
+                  src={imageUrl}
+                  alt={t("stepImageAlt", {
+                    number: step.number,
+                    title:
+                      step.title || t("stepFallback", { number: step.number }),
+                  })}
+                />
               ))}
             </div>
           )}
