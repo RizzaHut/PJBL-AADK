@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
-import { Outfit, Tiny5 } from "next/font/google";
+import { Link } from "@/i18n/navigation";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import PixelBorder from "@/components/shared/borders/PixelBorder";
@@ -12,17 +12,6 @@ import Pagination from "@/components/shared/controls/Pagination";
 import ForumPostCard, { type ForumPostCardProps } from "@/components/forum/ForumPostCard";
 import TrendingPostCard from "@/components/forum/TrendingPostCard";
 import ForumFilterSidebar, { type ForumFilters } from "@/components/forum/ForumFilterSidebar";
-
-const tiny5 = Tiny5({
-  weight: "400",
-  subsets: ["latin"],
-  variable: "--font-tiny5",
-});
-const outfit = Outfit({
-  weight: ["400", "500", "600", "700", "800"],
-  subsets: ["latin"],
-  variable: "--font-outfit",
-});
 
 interface ForumBrowserProps {
   posts: ForumPostCardProps[];
@@ -32,6 +21,8 @@ interface ForumBrowserProps {
   filters: ForumFilters;
   page: number;
   totalPages: number;
+  canCreatePost: boolean;
+  isGuest: boolean;
 }
 
 export default function ForumBrowser({
@@ -42,6 +33,8 @@ export default function ForumBrowser({
   filters,
   page,
   totalPages,
+  canCreatePost,
+  isGuest,
 }: ForumBrowserProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -96,12 +89,12 @@ export default function ForumBrowser({
 
   return (
     <main
-      className={`${tiny5.variable} ${outfit.variable} min-h-screen bg-white font-['Outfit',sans-serif] text-black`}
+      className="min-h-screen bg-white font-['Outfit',sans-serif] text-black"
     >
       <section className="relative min-h-115 overflow-hidden bg-[#82c3f8] px-4 pb-12 pt-4 sm:min-h-130 sm:px-6 sm:pb-16 sm:pt-6">
         <Navbar floating />
         <div className="mx-auto flex max-w-5xl flex-col items-center justify-center pt-28 text-center sm:pt-32">
-          <h1 className="font-['Tiny5',monospace] text-7xl leading-none tracking-[0.08em] text-[#0876c9] drop-shadow-[5px_5px_0_#000] sm:text-9xl">
+          <h1 className="font-pixel5 text-7xl leading-none tracking-[0.08em] text-[#0876c9] drop-shadow-[5px_5px_0_#000] sm:text-9xl">
             {t("title")}
           </h1>
           <label className="mt-12 flex w-full max-w-140 items-center gap-3 rounded-md border-2 border-black bg-white px-4 py-3 text-left shadow-[2px_2px_0_#000]">
@@ -124,7 +117,7 @@ export default function ForumBrowser({
       </section>
 
       <section className="mx-auto max-w-7xl  px-4 py-10 sm:px-6 sm:py-14">
-        <div className="border border-black bg-white p-4 sm:p-6">
+        <div className="rounded-md border border-black bg-white p-4 sm:p-6">
           <h2 className="text-3xl font-semibold">{t("trending")}</h2>
           {trendingPosts.length > 0 ? (
             <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -132,7 +125,6 @@ export default function ForumBrowser({
                 <TrendingPostCard
                   key={post.id}
                   post={post}
-                  onClick={() => router.push(`/forum/${post.id}`)}
                 />
               ))}
             </div>
@@ -149,11 +141,25 @@ export default function ForumBrowser({
           onReset={resetFilters}
         />
         <div className="min-w-0 flex-1">
-          <div className="mb-5 flex items-center justify-between gap-3">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-2xl font-semibold">{t("postHeading")}</h2>
-            <span className="text-xs font-semibold text-black/55" aria-live="polite">
-              {t("count", { count: total })}
-            </span>
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+              <span className="text-xs font-semibold text-black/55" aria-live="polite">
+                {t("count", { count: total })}
+              </span>
+              {canCreatePost || isGuest ? (
+                <Link
+                  href={
+                    canCreatePost
+                      ? "/profil/post/baru"
+                      : `/login?next=${encodeURIComponent("/profil/post/baru")}`
+                  }
+                  className="border-2 border-black bg-[#f4c542] px-3 py-2 text-xs font-bold shadow-[2px_2px_0_#000] sm:px-4 sm:text-sm"
+                >
+                  {canCreatePost ? t("createPost") : t("loginToCreatePost")}
+                </Link>
+              ) : null}
+            </div>
           </div>
           {posts.length > 0 ? (
             <div
@@ -161,7 +167,15 @@ export default function ForumBrowser({
               aria-busy={isPending}
             >
               {posts.map((post) => (
-                <ForumPostCard key={post.id} {...post} />
+                <ForumPostCard
+                  key={post.id}
+                  {...post}
+                  reportLoginHref={
+                    isGuest
+                      ? `/login?next=${encodeURIComponent(`/forum/${post.id}`)}`
+                      : undefined
+                  }
+                />
               ))}
             </div>
           ) : (

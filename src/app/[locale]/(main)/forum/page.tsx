@@ -1,4 +1,5 @@
 import { getLocale } from "next-intl/server";
+import { getSesi } from "@/lib/auth/session";
 import ForumBrowser from "@/components/forum/ForumBrowser";
 import type { ForumFilters } from "@/components/forum/ForumFilterSidebar";
 import { getForumPosts, getTrendingForumPosts } from "@/lib/queries/content";
@@ -27,7 +28,11 @@ export default async function ForumPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
-  const [params, locale] = await Promise.all([searchParams, getLocale()]);
+  const [params, locale, sesi] = await Promise.all([
+    searchParams,
+    getLocale(),
+    getSesi(),
+  ]);
   const query = first(params.q).trim().slice(0, 100);
   const topicValue = first(params.topic);
   const topic = TOPICS.find((item) => item === topicValue) ?? null;
@@ -53,6 +58,8 @@ export default async function ForumPage({
       filters={{ topic: topic ?? "all", sort } satisfies ForumFilters}
       page={safePage}
       totalPages={totalPages}
+      canCreatePost={sesi?.peran === "anggota" || sesi?.peran === "teknisi"}
+      isGuest={!sesi}
     />
   );
 }

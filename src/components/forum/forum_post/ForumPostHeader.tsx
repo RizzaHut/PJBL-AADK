@@ -21,7 +21,7 @@ export default function ForumPostHeader({
   const t = useTranslations("forumDetail");
 
   return (
-    <div className="mx-auto max-w-7xl pt-24 sm:pt-28 lg:pl-75">
+    <div className="mx-auto max-w-7xl pt-20 sm:pt-24 xl:pl-8">
       <button
         type="button"
         onClick={onBack}
@@ -29,7 +29,7 @@ export default function ForumPostHeader({
       >
         ← {t("backToForum")}
       </button>
-      <div className="mt-7 max-w-4xl">
+      <div className="mt-5 w-full max-w-4xl">
         <div className="flex items-center gap-3">
           {post.authorAvatar ? (
             <Image
@@ -53,10 +53,10 @@ export default function ForumPostHeader({
             </p>
           </div>
         </div>
-        <h1 className="mt-5 max-w-4xl font-['Outfit',sans-serif] text-2xl font-bold leading-tight sm:text-4xl">
+        <h1 className="mt-4 max-w-4xl font-['Outfit',sans-serif] text-2xl font-bold leading-tight normal-case sm:text-4xl">
           {post.title}
         </h1>
-        <div className="mt-5 flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-wrap gap-2">
           {post.tags.map((tag, index) => (
             <span
               key={tag}

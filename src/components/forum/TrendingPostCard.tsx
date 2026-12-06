@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import type { ForumPostCardProps } from "@/components/forum/ForumPostCard";
 
 const CRT_PATH =
@@ -7,12 +8,10 @@ const CRT_PATH =
 
 interface TrendingPostCardProps {
   post: ForumPostCardProps;
-  onClick?: () => void;
 }
 
 export default function TrendingPostCard({
   post,
-  onClick,
 }: TrendingPostCardProps) {
   const t = useTranslations("forum");
   const frameColor =
@@ -25,18 +24,10 @@ export default function TrendingPostCard({
   const overlayGradientId = `${clipPathId}-overlay`;
 
   return (
-    <article
-      className="group relative aspect-291/196 min-w-0 cursor-pointer transition-transform duration-200 hover:-translate-y-1"
-      onClick={onClick}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          onClick?.();
-        }
-      }}
+    <Link
+      href={`/forum/${post.id}`}
       aria-label={t("openPost", { title: post.title })}
+      className="group relative block aspect-291/196 min-w-0 transition-transform duration-200 hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
     >
       <svg
         className="absolute inset-0 h-full w-full"
@@ -77,6 +68,6 @@ export default function TrendingPostCard({
           </p>
         </div>
       </div>
-    </article>
+    </Link>
   );
 }
