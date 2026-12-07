@@ -3,7 +3,7 @@ import { setRequestLocale } from "next-intl/server";
 import { UserDrawer } from "@/components/dashboard/admin/UserDrawer";
 import { BASE_USER, UserTable } from "@/components/dashboard/admin/UserTable";
 import { PageHeader } from "@/components/dashboard/ui/PageHeader";
-import { inisial, tanggal, waktuLalu } from "@/lib/format";
+import { tanggal, waktuLalu } from "@/lib/format";
 import { daftarUser, detailUser, KONFIG_USER } from "@/lib/queries/admin";
 import { bacaParam, buatHref, type SearchParams } from "@/lib/table-params";
 
@@ -35,7 +35,6 @@ export default async function UserPage({
           username={detail.username}
           email={detail.email}
           peran={detail.peran}
-          inisial={inisial(detail.username)}
           aktifLabel={waktuLalu(detail.terakhir_aktif_pada)}
           sejakLabel={tanggal(detail.dibuat_pada)}
           tutupHref={tutupHref}

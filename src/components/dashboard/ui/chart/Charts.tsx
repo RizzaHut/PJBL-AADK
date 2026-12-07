@@ -19,7 +19,7 @@ export const WARNA = {
 const W = 520;
 const H = 220;
 const PAD = { l: 52, r: 20, t: 12, b: 26 };
-const FONT_MONO = "ui-monospace,Menlo,Consolas,monospace";
+const FONT_OUTFIT = "var(--font-outfit)";
 
 /** Batas atas sumbu: kelipatan 4 supaya keempat garis bantu berupa bilangan bulat rata. */
 function batasAtas(v: number): number {
@@ -35,7 +35,7 @@ function Sumbu({ max, langkah = 4 }: { max: number; langkah?: number }) {
         return (
           <g key={i}>
             <line x1={PAD.l} y1={y} x2={W - PAD.r} y2={y} stroke="#E1E5EB" />
-            <text x={PAD.l - 8} y={y + 4} textAnchor="end" fontSize="12" fontFamily={FONT_MONO} fill="#4B5563">
+            <text x={PAD.l - 8} y={y + 4} textAnchor="end" fontSize="12" fontFamily={FONT_OUTFIT} fill="#4B5563">
               {angka(nilai)}
             </text>
           </g>
@@ -47,7 +47,7 @@ function Sumbu({ max, langkah = 4 }: { max: number; langkah?: number }) {
 
 function Label({ x, teks }: { x: number; teks: string }) {
   return (
-    <text x={x} y={H - 8} textAnchor="middle" fontSize="12" fontFamily={FONT_MONO} fill="#4B5563">
+    <text x={x} y={H - 8} textAnchor="middle" fontSize="12" fontFamily={FONT_OUTFIT} fill="#4B5563">
       {teks}
     </text>
   );
@@ -218,7 +218,7 @@ export function DonutChart({ label, segmen }: { label: string; segmen: SegmenDon
         <text x="84" y="80" textAnchor="middle" fontSize="19" fontWeight="500" fill="#242424">
           {angka(jumlahTotal)}
         </text>
-        <text x="84" y="97" textAnchor="middle" fontSize="12" fontFamily={FONT_MONO} fill="#4B5563">
+        <text x="84" y="97" textAnchor="middle" fontSize="12" fontFamily={FONT_OUTFIT} fill="#4B5563">
           total
         </text>
       </svg>

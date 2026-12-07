@@ -11,7 +11,7 @@
 .aadk-dash.dash-moderator .pv-meta{position:absolute;left:12px;right:12px;bottom:10px;display:flex;justify-content:space-between;gap:10px;font:12px var(--mono);opacity:.92}
 .aadk-dash.dash-moderator .dsec{font-size:13px;font-weight:500;color:var(--muted);margin:22px 0 8px}
 .aadk-dash.dash-moderator .dsec:first-child{margin-top:0}
-.aadk-dash.dash-moderator .person{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.aadk-dash.dash-moderator .person{margin-bottom:14px}
 .aadk-dash.dash-moderator .person .t{display:flex;flex-direction:column;line-height:1.3;min-width:0}
 .aadk-dash.dash-moderator .rep{padding:11px 0;border-top:1px solid var(--line-2)}
 .aadk-dash.dash-moderator .rep:first-child{border-top:0;padding-top:2px}

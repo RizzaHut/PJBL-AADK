@@ -1,12 +1,7 @@
-import { inisial } from "@/lib/format";
-
-/** Avatar bulat + nama + keterangan kecil, dipakai di drawer. */
+/** Nama + keterangan kecil, dipakai di detail moderasi. */
 export function Person({ username, sub }: { username: string; sub: string }) {
   return (
     <div className="person">
-      <span className="av" aria-hidden="true">
-        {inisial(username)}
-      </span>
       <div className="t">
         <span className="cell-strong">{username}</span>
         <span className="cell-sub">{sub}</span>

@@ -16,7 +16,7 @@ export default async function AdminLayout({
   const sesi = await requireRole("super_admin");
 
   const grup: GrupNav[] = [
-    { item: [{ href: "/admin", label: "Rangkuman", ikon: "summary", tepat: true }] },
+    { item: [{ href: "/admin", label: "Dashboard", ikon: "summary", tepat: true }] },
     { judul: "Konten", item: [{ href: "/admin/konsol", label: "Kelola konsol", ikon: "console" }] },
     {
       judul: "Pengguna & staf",
